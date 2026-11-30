@@ -62,6 +62,8 @@ Stage 2의 발판은 `tiles/stage_02/`의 기계 부품 세 종류를 사용한�
 
 `props/rust_spears.png`는 ImageGen으로 만든 바닥 틈(24×6)과 녹슨 창 세 자루(24×20)다. 창이 올라오는 높이에 맞춰 시트 위쪽부터 잘라 바닥 위에 표시한다. 발판은 기존 `props/pressure_treadle.png`를 사용한다.
 
+5·7·8번 방은 각각 `environments/story/` 아래의 `shaft`, `stairs`, `sump` 배경과 바닥을 사용한다. ImageGen 원화를 게임 해상도로 축소했고 16×16 바닥은 녹슨 철판, 청록 석재, 이끼 낀 타일로 구분했다. `ui/stage_previews.png`의 해당 카드도 실제 게임 렌더로 갱신했다.
+
 ImageGen 원화를 자르고 최근접 축소한 새 함정 그림은 `props/falling_boulder.png`(32×28)와 `props/side_ram.png`(20×16 두 칸)다. 후자는 수평 압착벽 본체와 벽에 남는 장착부다. 마지막 방의 `props/escape_winch.png`는 왼쪽 22×22 레버와 오른쪽 24×26 승강기다. `props/hoist_anchor.png`는 천장에 고정된 32×18 도르래와 반복해서 그리는 7×16 사슬이다. 지상 결말은 오프닝의 석교와 무너진 부분을 재사용한다.
 
 `ui/stage_previews.png`는 실제 방을 pico2d로 렌더링해 자른 120×84 사진 열 장이다. 각 방의 지형을 읽기 쉽도록 카드 촬영에서만 광원 반경을 넓혔다. `ui/stage_lock.png`는 ImageGen에서 만든 녹슨 사슬(80×12)과 황동 자물쇠(24×30)를 담는다. 해금 중에는 사슬을 나눠 회전시키고 자물쇠를 떨어뜨린다.

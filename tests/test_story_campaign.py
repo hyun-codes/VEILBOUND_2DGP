@@ -18,11 +18,10 @@ ROUTES = {
         "253 w50 264 282 284 j310 w40 312 j344 w40 385 408 w44 438"),
     7: ("83 j108 w35 133 151 w45 163 e 174 e w50 214 w50 282 162 e 292 j313 w40 304 j273 "
         "w40 277 j302 w40 305 j278 w40 267 289 j325 w40 348 w40 365 j395 w40 413 j442 w36 458 w44 488"),
-    8: ("110 j141 w40 148 j179 w40 201 j237 w40 216 w40 225 w40 e 229 e w45 272 j290 "
-        "w50 227 e w45 204 j187 w40 j211 w40 j237 w40 216 w40 228 w40 223 e "
+    8: ("110 j141 w40 148 j179 w40 201 j237 w40 216 w40 225 w40 e 272 j290 w50 223 e "
         "209 w55 290 j316 w40 j345 w40 j377 w40 390 j423 w40 431 j465 w75 469 w44 493 j523 w36"),
     9: ("110 133 w40 158 w40 213 270 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 e w40 "
-        "313 j303 w40 313 w55 304 w50 337 213 e 195 e w45 199 j171 w45 163 174 199 w45 "
+        "313 j303 w40 313 w55 304 w50 337 213 e 195 w45 199 j171 w45 163 174 199 w45 "
         "313 214 e 205 w59 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 365 w45 386 409 w35 "
         "419 j452 w40 473 w44 502 w44 526 j566 w35"),
     10: ("37 w56 106 121 w40 139 w35 166 e 137 j118 w40 126 j146 w40 215 "
@@ -166,6 +165,33 @@ class StoryCampaignTest(unittest.TestCase):
                 break
         self.assertEqual(room.death_elapsed, 0)
         self.assertEqual(room.death_impact, "ram")
+
+    def test_stage_seven_projector_creates_the_lower_crossing(self):
+        room = LanternRoom(load_map(STAGES[7]))
+        room.socket = room.data.object_named("Landing cradle")
+        room.x, room.y = 365, 182
+        self.assertFalse(room.collision().supported(428, 182, room.WIDTH))
+        room.step(1 / 60, 0, interact=True)
+        for _ in range(45):
+            room.step(1 / 60, 0)
+        self.assertTrue(room.collision().supported(428, 182, room.WIDTH))
+
+    def test_stage_eight_dock_darkens_the_grille_and_recovery_opens_it(self):
+        room = LanternRoom(load_map(STAGES[8]))
+        socket = room.data.object_named("Drain foot")
+        room.x, room.y, room.socket = 447, 198, None
+        self.assertTrue(room.collision().move(447, 198, room.WIDTH, room.HEIGHT, 19, 0)[2])
+        room.socket = socket
+        self.assertFalse(room.collision().move(447, 198, room.WIDTH, room.HEIGHT, 19, 0)[2])
+
+        room.x = socket.x
+        room.step(1 / 60, 0, interact=True)
+        ram, = room.ram_traps
+        self.assertFalse(room.grille_open(ram.name))
+        room.elapsed += 1
+        room.x = 447
+        self.assertTrue(room.grille_open(ram.name))
+        self.assertFalse(room.collision().move(447, 198, room.WIDTH, room.HEIGHT, 19, 0)[2])
 
     def test_spears_first_ambush_a_walking_player_and_then_cycle_after_respawn(self):
         room = LanternRoom(load_map(STAGES[6]))

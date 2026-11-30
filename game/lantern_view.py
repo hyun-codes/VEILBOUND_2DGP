@@ -138,10 +138,12 @@ class LanternView:
             else:
                 backend.image(ASSETS / path, source, destination, flip, angle, alpha=alpha)
 
-        def ledge(path, platform, tile_height):
+        def ledge(path, platform, tile_height, material=None):
             for offset in range(0, round(platform.width), 16):
                 width = min(16, round(platform.width) - offset)
-                sprite(path, (0, 0, width, tile_height), platform.x + offset, platform.y,
+                x = platform.x + offset
+                local = material and room.start.x + 48 <= x < room.exit.x - 48
+                sprite(material if local else path, (0, 0, width, tile_height), x, platform.y,
                        width, platform.height)
 
         def spears(trap, height):
@@ -219,10 +221,11 @@ class LanternView:
                 edge = trap.x + trap.width if flip else trap.x - 6
                 sprite("props/dungeon_traps.png", (72, 0, 24, 16), edge, trap.y + 4, 6, 5)
         stone = "environments/story/stone.png" if story else "tiles/stone_ledge.png"
+        floor_art = room.data.properties.get("floorArt")
         for ground in room.ground:
-            ledge(stone, ground, 16)
+            ledge(stone, ground, 16, floor_art)
         for p in room.platforms:
-            ledge(stone if story else "tiles/lantern_ledge.png", p, 5)
+            ledge(stone if story else "tiles/lantern_ledge.png", p, 5, floor_art)
         for slab in room.brittle_ledges:
             age = room.elapsed - room.cracked_at.get(slab, room.elapsed)
             if age < room.CRUMBLE_DELAY:
@@ -282,7 +285,10 @@ class LanternView:
                 backend.image(part.image, part.source,
                               self.camera.screen_rect(part.x, part.y, part.width, part.height))
         for prop in room.props:
-            if prop.kind == "Wall":
+            if ram_name := prop.properties.get("opensAfterRam"):
+                y = prop.y - prop.height if room.grille_open(ram_name) else prop.y
+                sprite("props/side_ram.png", (20, 0, 20, 16), prop.x, y, prop.width, prop.height)
+            elif prop.kind == "Wall":
                 ledge(stone, prop, 16)
             else:
                 rect(prop.x, prop.y, prop.width, prop.height, (121, 88, 61))

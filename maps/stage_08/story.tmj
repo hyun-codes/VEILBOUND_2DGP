@@ -12,25 +12,6 @@
   "backgroundcolor": "#090c10",
   "layers": [
     {
-      "id": 1,
-      "name": "gallery_2",
-      "type": "imagelayer",
-      "x": 0,
-      "y": 0,
-      "offsetx": 241,
-      "offsety": 0,
-      "visible": true,
-      "opacity": 1,
-      "image": "../../assets/environments/story/gallery_2.png",
-      "properties": [
-        {
-          "name": "visualRole",
-          "type": "string",
-          "value": "backdrop"
-        }
-      ]
-    },
-    {
       "id": 2,
       "name": "threshold",
       "type": "imagelayer",
@@ -79,6 +60,25 @@
       "visible": true,
       "opacity": 1,
       "image": "../../assets/environments/story/threshold.png",
+      "properties": [
+        {
+          "name": "visualRole",
+          "type": "string",
+          "value": "backdrop"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "sump",
+      "type": "imagelayer",
+      "x": 0,
+      "y": 0,
+      "offsetx": 241,
+      "offsety": 0,
+      "visible": true,
+      "opacity": 1,
+      "image": "../../assets/environments/story/sump_backdrop.png",
       "properties": [
         {
           "name": "visualRole",
@@ -203,7 +203,7 @@
           "x": 451,
           "y": 22,
           "width": 11,
-          "height": 160,
+          "height": 159,
           "properties": []
         },
         {
@@ -245,6 +245,22 @@
           "width": 239,
           "height": 12,
           "properties": []
+        },
+        {
+          "id": 31,
+          "name": "Drain grille",
+          "type": "Wall",
+          "x": 451,
+          "y": 181,
+          "width": 11,
+          "height": 9,
+          "properties": [
+            {
+              "name": "opensAfterRam",
+              "type": "string",
+              "value": "Drain cradle catch"
+            }
+          ]
         }
       ]
     },
@@ -303,84 +319,7 @@
             {
               "name": "radius",
               "type": "int",
-              "value": 56
-            }
-          ]
-        },
-        {
-          "id": 15,
-          "name": "Drain lens",
-          "type": "Projector",
-          "x": 419,
-          "y": 198,
-          "width": 0,
-          "height": 0,
-          "point": true,
-          "properties": []
-        },
-        {
-          "id": 16,
-          "name": "Drain lens: 1",
-          "type": "Focus",
-          "x": 443,
-          "y": 155,
-          "width": 0,
-          "height": 0,
-          "point": true,
-          "properties": [
-            {
-              "name": "projector",
-              "type": "string",
-              "value": "Drain lens"
-            },
-            {
-              "name": "radius",
-              "type": "int",
-              "value": 25
-            }
-          ]
-        },
-        {
-          "id": 17,
-          "name": "Drain lens: 2",
-          "type": "Focus",
-          "x": 506,
-          "y": 169,
-          "width": 0,
-          "height": 0,
-          "point": true,
-          "properties": [
-            {
-              "name": "projector",
-              "type": "string",
-              "value": "Drain lens"
-            },
-            {
-              "name": "radius",
-              "type": "int",
-              "value": 41
-            }
-          ]
-        },
-        {
-          "id": 18,
-          "name": "Drain lens: 3",
-          "type": "Focus",
-          "x": 423,
-          "y": 126,
-          "width": 0,
-          "height": 0,
-          "point": true,
-          "properties": [
-            {
-              "name": "projector",
-              "type": "string",
-              "value": "Drain lens"
-            },
-            {
-              "name": "radius",
-              "type": "int",
-              "value": 34
+              "value": 35
             }
           ]
         },
@@ -405,7 +344,7 @@
           "id": 20,
           "name": "Drain wick",
           "type": "FixedLamp",
-          "x": 478,
+          "x": 484,
           "y": 198,
           "width": 0,
           "height": 0,
@@ -414,7 +353,7 @@
             {
               "name": "radius",
               "type": "int",
-              "value": 25
+              "value": 22
             }
           ]
         },
@@ -496,12 +435,29 @@
               "value": 0.96
             }
           ]
+        },
+        {
+          "id": 30,
+          "name": "Light under the drain grille",
+          "type": "FixedLight",
+          "x": 455,
+          "y": 207,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "radius",
+              "type": "int",
+              "value": 14
+            }
+          ]
         }
       ]
     }
   ],
   "nextlayerid": 7,
-  "nextobjectid": 30,
+  "nextobjectid": 32,
   "properties": [
     {
       "name": "title",
@@ -522,6 +478,11 @@
       "name": "ending",
       "type": "bool",
       "value": false
+    },
+    {
+      "name": "floorArt",
+      "type": "file",
+      "value": "../../assets/environments/story/sump_floor.png"
     }
   ]
 }

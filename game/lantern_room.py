@@ -243,6 +243,13 @@ class LanternRoom:
                     or (release is None and (type(trigger) is not int or not 4 <= trigger <= data.width - 4
                                              or not terrain.supported(trigger, trap.y + trap.height, self.WIDTH)))):
                 raise MapFormatError("A ram needs travel and a supported trigger or release socket")
+        self.ram_grilles = {}
+        for prop in self.props:
+            if "opensAfterRam" in prop.properties:
+                name = prop.properties["opensAfterRam"]
+                if prop.kind != "Wall" or not any(trap.name == name for trap in self.ram_traps):
+                    raise MapFormatError("A grille must point to a ram in the room")
+                self.ram_grilles[Solid(prop.x, prop.y, prop.width, prop.height)] = name
         spear_names = {trap.name for trap in self.timed_spears}
         if "" in spear_names or len(spear_names) != len(self.timed_spears):
             raise MapFormatError("Timed spears need unique names")
@@ -474,6 +481,8 @@ class LanternRoom:
         if self.cracked_at:
             bodies = tuple(body for body in bodies if
                            self.elapsed - self.cracked_at.get(body, self.elapsed) < self.CRUMBLE_DELAY)
+        if self.ram_grilles and self.drop_started:
+            bodies = tuple(body for body in bodies if not self.grille_open(self.ram_grilles.get(body)))
         if include_crate and self.crate:
             bodies += (self.crate,)
         if self.story_door_closed:
@@ -481,6 +490,10 @@ class LanternRoom:
         if self.escape_elapsed is not None:
             bodies += (Solid(self.escape_winch.properties["liftX"] - 12, self.escape_lift_y, 24, 3),)
         return CollisionWorld(strip for body in bodies for strip in self.exposed(body))
+
+    def grille_open(self, ram_name):
+        started = self.drop_started.get(ram_name)
+        return started is not None and self.elapsed - started >= self.RAM_WARNING + self.RAM_TRAVEL + self.RAM_RETURN
 
     def trap_block(self, trap):
         age = self.elapsed - self.drop_started.get(trap.name, self.elapsed)

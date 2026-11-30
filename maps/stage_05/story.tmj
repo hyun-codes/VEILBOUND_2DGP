@@ -12,25 +12,6 @@
   "backgroundcolor": "#090c10",
   "layers": [
     {
-      "id": 1,
-      "name": "gallery_1",
-      "type": "imagelayer",
-      "x": 0,
-      "y": 0,
-      "offsetx": 241,
-      "offsety": 0,
-      "visible": true,
-      "opacity": 1,
-      "image": "../../assets/environments/story/gallery_1.png",
-      "properties": [
-        {
-          "name": "visualRole",
-          "type": "string",
-          "value": "backdrop"
-        }
-      ]
-    },
-    {
       "id": 2,
       "name": "threshold",
       "type": "imagelayer",
@@ -79,6 +60,25 @@
       "visible": true,
       "opacity": 1,
       "image": "../../assets/environments/story/threshold.png",
+      "properties": [
+        {
+          "name": "visualRole",
+          "type": "string",
+          "value": "backdrop"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "shaft",
+      "type": "imagelayer",
+      "x": 0,
+      "y": 0,
+      "offsetx": 241,
+      "offsety": 0,
+      "visible": true,
+      "opacity": 1,
+      "image": "../../assets/environments/story/shaft_backdrop.png",
       "properties": [
         {
           "name": "visualRole",
@@ -390,6 +390,11 @@
       "name": "ending",
       "type": "bool",
       "value": false
+    },
+    {
+      "name": "floorArt",
+      "type": "file",
+      "value": "../../assets/environments/story/shaft_floor.png"
     }
   ]
 }

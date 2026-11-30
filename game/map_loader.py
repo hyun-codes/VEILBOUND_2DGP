@@ -253,9 +253,18 @@ def load_map(path):
                 raise MapFormatError(f"Unsupported layer type: {kind}")
 
     walk(root["layers"])
+    properties = {p["name"]: p["value"] for p in root.get("properties", [])}
+    if "floorArt" in properties:
+        material = properties["floorArt"]
+        if not isinstance(material, str) or not material:
+            raise MapFormatError("floorArt must name a 16x16 PNG")
+        image, width, height = image_info(path, {"image": material})
+        if (width, height) != (16, 16):
+            raise MapFormatError("floorArt must name a 16x16 PNG")
+        properties["floorArt"] = image
     result = MapData(path, root["width"] * tw, root["height"] * th,
                      _color(root.get("backgroundcolor", "#272a39")), tuple(sprites), tuple(objects), tuple(solids),
-                     {p["name"]: p["value"] for p in root.get("properties", [])})
+                     properties)
     result.object_named("PlayerStart")
     result.object_named("Exit")
     return result
