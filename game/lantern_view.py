@@ -270,8 +270,11 @@ class LanternView:
                 sprite("props/dungeon_traps.png", (72, 0, 24, 16),
                        trap.x - 2, floor_y - 4 - age * 32, 12, 4)
         for trap in room.timed_spears:
+            phase = room.spear_phase(trap)
+            if phase is None:
+                continue
             spears(trap, room.timed_spear_height(trap))
-            if 0.24 <= (phase := room.spear_phase(trap)) < 0.42:
+            if 0.24 <= phase < 0.42:
                 sprite("props/dungeon_traps.png", (72, 0, 24, 16),
                        trap.x, trap.y + trap.height - 4 - (phase - 0.24) * 26, trap.width, 4)
         for part in room.data.sprites:

@@ -43,6 +43,7 @@ class LanternRoom:
     SPEAR_WARNING = 0.10
     RAM_WARNING, RAM_TRAVEL, RAM_RETURN = 0.32, 0.25, 0.35
     SPEAR_PERIOD = 1.8
+    SPEAR_EXTENDED_PHASE = 0.52
     ESCAPE_SIGNAL_TIME = 0.9
     ESCAPE_RIDE_TIME = 2.2
 
@@ -76,6 +77,7 @@ class LanternRoom:
         self.drop_traps = tuple(o for o in data.objects if o.kind == "DropTrap")
         self.ram_traps = tuple(o for o in data.objects if o.kind == "RamTrap")
         self.timed_spears = tuple(o for o in data.objects if o.kind == "TimedSpears")
+        self.spear_cycle_starts = {}
         spears = tuple(o for o in data.objects if o.kind == "SpearTrap")
         if len(spears) > 1:
             raise MapFormatError("A room supports one sibling spear prank")
@@ -241,6 +243,9 @@ class LanternRoom:
                     or (release is None and (type(trigger) is not int or not 4 <= trigger <= data.width - 4
                                              or not terrain.supported(trigger, trap.y + trap.height, self.WIDTH)))):
                 raise MapFormatError("A ram needs travel and a supported trigger or release socket")
+        spear_names = {trap.name for trap in self.timed_spears}
+        if "" in spear_names or len(spear_names) != len(self.timed_spears):
+            raise MapFormatError("Timed spears need unique names")
         for trap in self.timed_spears:
             offset = trap.properties.get("offset", 0)
             if (type(offset) not in (int, float) or not 0 <= offset < self.SPEAR_PERIOD
@@ -299,6 +304,8 @@ class LanternRoom:
         self.lit_beacons = set()
         self.cracked_at = {}
         self.drop_started = {}
+        self.spear_cycle_starts = {trap.name: -trap.properties.get("offset", 0)
+                                   for trap in self.timed_spears if trap.name in self.spear_cycle_starts}
         self.spear_height = self.spear_trap.height if self.spear_trap else 0
         self.sibling_hop = None
         self.escape_signal_at = self.escape_elapsed = None
@@ -528,11 +535,15 @@ class LanternRoom:
         return replace(trap, x=trap.x + trap.properties["distance"] * reach)
 
     def spear_phase(self, trap):
-        return (self.elapsed + trap.properties.get("offset", 0)) % self.SPEAR_PERIOD
+        start = self.spear_cycle_starts.get(trap.name)
+        return None if start is None else (self.elapsed - start) % self.SPEAR_PERIOD
 
     def timed_spear_height(self, trap):
         phase = self.spear_phase(trap)
-        return round(trap.height * max(0, min(1, (phase - 0.42) / 0.10, (1.14 - phase) / 0.18)))
+        if phase is None:
+            return 0
+        rise = 1 + (phase - self.SPEAR_EXTENDED_PHASE) / 0.10
+        return round(trap.height * max(0, min(1, rise, (1.14 - phase) / 0.18)))
 
     def update_traps(self, dt):
         if self.grounded:
@@ -559,6 +570,10 @@ class LanternRoom:
                 if self.hits_lit_trap(self.ram_block(trap)):
                     return "ram"
         for trap in self.timed_spears:
+            if (trap.name not in self.spear_cycle_starts
+                    and trap.x - 4 <= self.x <= trap.x + trap.width + 4
+                    and abs(self.y - (trap.y + trap.height)) <= 32):
+                self.spear_cycle_starts[trap.name] = self.elapsed - self.SPEAR_EXTENDED_PHASE
             if height := self.timed_spear_height(trap):
                 if self.hits_lit_trap(Solid(trap.x + 1, trap.y + trap.height - height, trap.width - 2, height)):
                     return "spears"

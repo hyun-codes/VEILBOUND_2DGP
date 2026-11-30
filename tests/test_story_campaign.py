@@ -15,18 +15,18 @@ ROUTES = {
     4: "49 j81 w40 102 j133 w45 147 j178 w45 202 j238 w45 246 j275 w55 305",
     5: "172 e 186 w30 207 w40 247 w45 295 254 e 309 j337 w42 j363 w42 365 j387 w45 412 j446 w35",
     6: ("66 j95 w35 111 j142 w40 146 j172 w40 173 e j197 w35 173 w35 e 212 w55 "
-        "253 w50 264 282 284 j310 w40 312 j344 w40 385 402 w29 j438 w35"),
+        "253 w50 264 282 284 j310 w40 312 j344 w40 385 408 w44 438"),
     7: ("83 j108 w35 133 151 w45 163 e 174 e w50 214 w50 282 162 e 292 j313 w40 304 j273 "
-        "w40 277 j302 w40 305 j278 w40 267 289 j325 w40 348 w40 365 j395 w40 413 j442 w36 449 j488 w40"),
+        "w40 277 j302 w40 305 j278 w40 267 289 j325 w40 348 w40 365 j395 w40 413 j442 w36 458 w44 488"),
     8: ("110 j141 w40 148 j179 w40 201 j237 w40 216 w40 225 w40 e 229 e w45 272 j290 "
         "w50 227 e w45 204 j187 w40 j211 w40 j237 w40 216 w40 228 w40 223 e "
-        "209 w55 290 j316 w40 j345 w40 j377 w40 390 j423 w40 431 j465 w75 j493 w32 j523 w36"),
+        "209 w55 290 j316 w40 j345 w40 j377 w40 390 j423 w40 431 j465 w75 469 w44 493 j523 w36"),
     9: ("110 133 w40 158 w40 213 270 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 e w40 "
         "313 j303 w40 313 w55 304 w50 337 213 e 195 e w45 199 j171 w45 163 174 199 w45 "
         "313 214 e 205 w59 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 365 w45 386 409 w35 "
-        "419 j452 w40 463 w45 j497 w40 j532 w35 j566 w35"),
+        "419 j452 w40 473 w44 502 w44 526 j566 w35"),
     10: ("37 w56 106 121 w40 139 w35 166 e 137 j118 w40 126 j146 w40 215 "
-         "232 j270 w99 j307 w37 308 j337 w176 382"),
+         "243 w44 279 w44 308 j337 w176 382"),
 }
 
 
@@ -167,21 +167,33 @@ class StoryCampaignTest(unittest.TestCase):
         self.assertEqual(room.death_elapsed, 0)
         self.assertEqual(room.death_impact, "ram")
 
-    def test_timed_spears_warn_then_hit_a_player_who_stays_on_the_slot(self):
+    def test_spears_first_ambush_a_walking_player_and_then_cycle_after_respawn(self):
         room = LanternRoom(load_map(STAGES[6]))
         trap = room.timed_spears[0]
         room.socket = None
-        room.x, room.y = trap.x + trap.width / 2, trap.y + trap.height
-        for _ in range(20):
+        room.x, room.y = trap.x - 5, trap.y + trap.height
+        for _ in range(40):
             room.step(1 / 60, 0)
         self.assertEqual(room.timed_spear_height(trap), 0)
         self.assertIsNone(room.death_elapsed)
-        for _ in range(18):
-            room.step(1 / 60, 0)
+        for _ in range(4):
+            room.step(1 / 60, 1)
             if room.death_elapsed is not None:
                 break
         self.assertEqual(room.death_elapsed, 0)
         self.assertEqual(room.death_impact, "spears")
+        self.assertEqual(room.timed_spear_height(trap), trap.height)
+
+        for _ in range(65):
+            room.step(1 / 60, 0)
+        self.assertIsNone(room.death_elapsed)
+        heights = set()
+        for _ in range(108):
+            room.step(1 / 60, 0)
+            heights.add(room.timed_spear_height(trap))
+        self.assertIn(0, heights)
+        self.assertIn(trap.height, heights)
+        self.assertIsNone(room.spear_phase(room.timed_spears[1]))
 
     def test_fixed_lamp_animates_without_an_interaction_and_stays_on_after_reset(self):
         room = LanternRoom(load_map(STAGES[6]))
