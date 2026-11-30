@@ -46,6 +46,32 @@ class TitleScreenTest(unittest.TestCase):
             self.assertEqual(app.main(["--stage", "6", "--frames", "1"]), 0)
         self.assertEqual(run.call_args.args[0].data.path, app.STAGES[6])
 
+    def test_opening_shows_surface_then_falling_wall_and_dust_before_waking(self):
+        room = LanternRoom(load_map(app.STAGES[1]))
+        view = LanternView(room, 800, 600)
+        backend = Mock()
+
+        def artwork(elapsed):
+            backend.image.reset_mock()
+            view.intro = elapsed
+            view.draw(backend)
+            return [call.args for call in backend.image.call_args_list]
+
+        surface = artwork(-1.65)
+        collapse = artwork(-0.7)
+        self.assertTrue(any(args[0].name == "opening_surface.png" for args in surface))
+        self.assertTrue(any(args[0].name == "sibling.png" for args in surface))
+        slab_before = [args[2] for args in surface if args[0].name == "opening_slab.png"]
+        slab_after = [args[2] for args in collapse if args[0].name == "opening_slab.png"]
+        self.assertLess(slab_after[3][1], slab_before[3][1])
+        self.assertEqual(slab_after[2], slab_before[2])
+        falling = [args[2] for args in artwork(0.48) if args[0].name == "opening_wall.png"]
+        landed = [args[2] for args in artwork(0.70) if args[0].name == "opening_wall.png"]
+        self.assertEqual(len(falling), 1)
+        self.assertEqual(len(landed), 1)
+        self.assertLess(landed[0][1], falling[0][1])
+        self.assertTrue(any(args[0].name == "opening_dust.png" for args in artwork(0.70)))
+
     def test_wake_animation_plays_the_in_between_poses_and_settles_on_gameplay_idle(self):
         room = LanternRoom(load_map(app.STAGES[1]))
         view = LanternView(room, 800, 600)
@@ -61,7 +87,7 @@ class TitleScreenTest(unittest.TestCase):
         for tick in range(145):
             view.intro = tick / 60
             pose = character_draw()
-            if not sequence or sequence[-1] != pose:
+            if not sequence or sequence[-1][:2] != pose[:2]:
                 sequence.append(pose)
         view.intro = None
         self.assertEqual(len(sequence), 13)

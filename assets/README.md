@@ -2,6 +2,21 @@
 
 타이틀 저수조 배경은 `ui/title_reservoir.png`에 있다. 타이틀에서 사용하는 [Cinzel 라이선스](ui/fonts/Cinzel-OFL.txt)는 글꼴과 함께 넣었다.
 
+오프닝 배수로의 배경·돌판·벽 조각·먼지는 각각 `environments/story/opening_surface.png`, `opening_slab.png`, `opening_wall.png`, `opening_dust.png`에 있다. ImageGen 기본 도구로 만든 픽셀아트를 자르고 최근접 축소했으며, 먼지 이미지는 24×12 셀 세 칸이다.
+
+<details>
+<summary>오프닝 배수로와 붕괴 에셋 생성 프롬프트</summary>
+
+> Original side-on background plate for a 2D pixel-art puzzle platformer cinematic, VEILBOUND, landscape 4:3. Overcast somber countryside after rain. Abandoned old stone drainage viaduct with a large dark arch, rusted gate silhouette and distant wet mossy field, muted slate blue and charcoal green, sparse long grass. Head-on flat side scroller camera, clean retro hard-edge pixel clusters suitable for 264x200 nearest-neighbor. Foreground figure scale tiny, muted mood. Keep lower half under arch a simple dark receding background and never put a horizontal traversable platform or ground surface in front, since separate walkable wet slate chunks will be composited over this background at ~71 percent of scene height. No characters, no text, no glow, no bright sun, no foreground railing.
+
+> One production atlas of exactly six isolated original stony platformer sprite assets, EXACT 3 columns × 2 rows, equal cells, transparent alpha, clear safe gutters, left to right. Row 1: a broad perfectly level side-view rectangular strip of black-blue wet stone floor with a narrow pale gray top lip and cracked masonry beneath (wide 2.6:1 shape with straight left/right edges for repetition); a HEAVY nearly square fallen wall segment made of three or four bricks with visibly broken jagged edges, mortar and dark desaturated slate-blue stone; two small loose jagged rubble chips with separate silhouettes. Row 2: three chronological stages of a small pale gray-brown dust cloud (compact kinetic first impact puff; wide low expanding cloud; few sparse further-apart residue flecks). Hard-edge square pixel art, no blur or halos, no backdrop, no shadows baked below sprites, no figures, no text. Gloomy 2D fixed side view industrial ruin. Sprite shapes must stay away from adjacent cells. Landscape sprite atlas.
+
+> A single isolated retro 2D PIXEL ART asset: one broken jagged chunky rectangular wall chunk made from several cracked soot-blue gray masonry bricks, front elevation, dark desaturated blue slate and thin pale slate highlights, can look good scaled to 18 game pixels. Full crisp rock silhouette with generous empty margin. True transparent alpha, literally entirely empty pixels beyond the sprite. No canvas color, no drop shadow, no cast shadow, no soft background, no border or additional objects. No gradients or glows. Same flat old platformer pixel craft as a wet underground dungeon.
+
+> Exactly three pale dusty gray-brown pixel art impact-cloud sprite silhouettes on one wide transparent horizontal strip, left compact dense angular puff, middle wider spreading low cloud, right four or five widely spaced faint dust clusters. Hard square pixel clusters only. Align all three at a common invisible bottom line, generous empty space between silhouettes. No background of any kind, NO WHITE, no cell grid, no drop shadow, no blur, no ambient haze, no gradients. Real transparent alpha outside each cloud. Minimal classic 2D game asset, works when shrunk to 20 game pixels.
+
+</details>
+
 잠긴 문 안내에는 [Gowun Batang Regular](https://github.com/google/fonts/tree/main/ofl/gowunbatang)에서 안내 문구와 숫자 0~9의 글자만 남긴 `ui/fonts/GowunBatang-Hints.ttf`를 사용한다. 문구를 변경할 때는 `game/lantern_view.py`의 `exit_hint`에 필요한 글자가 모두 포함되도록 다시 추출한다. [Gowun Batang 라이선스](ui/fonts/GowunBatang-OFL.txt)
 
 스토리 캠페인의 새 배경 네 장과 공유 통로, 젖은 석재는 ImageGen의 빗물 시설 배경판과 석재 원화를 잘라 배치한 이미지다. `characters/story`의 동생과 기상 동작도 ImageGen 기본 도구로 제작했다. `characters/story/wake.png`는 원화를 최근접 축소해 같은 발 높이로 정렬한 24×22 셀 12개를 담는다. 마지막에 실제 게임 대기 자세로 이어진다.

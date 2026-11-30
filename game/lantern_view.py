@@ -5,6 +5,7 @@ from pathlib import Path
 
 from game.camera import Camera
 from game.lantern_room import light_span
+from game.opening import SURFACE_DURATION, WALL_IMPACT_TIME, draw_surface, draw_wall_impact
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -110,10 +111,16 @@ class LanternView:
             self.camera.focus(room.x, room.y)
 
     def draw(self, backend):
+        if self.intro is not None and self.intro < 0:
+            draw_surface(backend, ASSETS, self.intro + SURFACE_DURATION,
+                         self.camera.width, self.camera.height)
+            return
         room = self.room
         death = room.death_elapsed
         kick = int(death * 32) if death is not None else len(DEATH_KICK)
         self.camera.render_offset = DEATH_KICK[kick] if kick < len(DEATH_KICK) else (0, 0)
+        if self.intro is not None and 0 <= (impact := self.intro - WALL_IMPACT_TIME) < 0.16:
+            self.camera.render_offset = (0, round(4 * sin(impact * 69) * (1 - impact / 0.16)))
 
         def rect(x, y, w, h, color, filled=True):
             backend.rectangle(self.camera.screen_rect(x, y, w, h), color, filled)
@@ -258,6 +265,8 @@ class LanternView:
                     sprite("environments/stage_06/reservoir_water.png", (ripple, 3, width, 5),
                            x, surface + rim, width, depth - rim)
 
+        if story and room.data.properties.get("stage") == 1:
+            draw_wall_impact(sprite, room.start.x + 22, room.start.y, self.intro)
         if room.sibling:
             bob = bool(room.sibling_travel) and int(room.elapsed * 12) % 2
             sprite("characters/story/sibling.png", (0, 0, 8, 15),
