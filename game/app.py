@@ -9,6 +9,7 @@ from game.lantern_view import ASSETS, LanternView
 from game.map_loader import MapFormatError, load_map
 from game.opening import OPENING_LEAD_IN
 from game.pico2d_backend import Pico2DBackend
+from game.stage_select import SAVE_PATH, StageSelect, load_clears, save_clears
 from game.timing import FixedStepper
 from game.title_screen import TitleScreen
 
@@ -72,6 +73,10 @@ def draw_stage_transition(backend, elapsed):
 def run(room, frames, screenshot, next_room=None):
     backend = Pico2DBackend()
     title = TitleScreen() if room is None else None
+    campaign = room is None
+    clears = 0
+    save_error = False
+    selection = None
     view = LanternView(room, WIDTH, HEIGHT) if room is not None else None
     stepper = FixedStepper()
     keys = set()
@@ -84,6 +89,9 @@ def run(room, frames, screenshot, next_room=None):
 
     def step(dt):
         nonlocal room, view, next_room, transition, intro, skip_held, ending
+        nonlocal selection, clears, save_error
+        if selection is not None:
+            return
         if intro is not None:
             intro += dt
             skip_held = skip_held + dt if "space" in keys else 0.0
@@ -113,6 +121,20 @@ def run(room, frames, screenshot, next_room=None):
         pending.clear()
         if room.walk_through is True:
             view.camera.follow(room.x, room.y, direction, dt)
+        stage = room.data.properties.get("stage")
+        if campaign and room.complete and stage == clears + 1:
+            clears = stage
+            try:
+                save_clears(SAVE_PATH, clears)
+            except OSError:
+                save_error = True
+            else:
+                save_error = False
+            if next_room is not None:
+                selection = StageSelect(clears, next_room, newly_opened=next_room)
+                selection.save_error = save_error
+                keys.clear()
+                return
         if room.complete and next_room is not None:
             if room.walk_through is True:
                 room = LanternRoom(load_map(STAGES[next_room]))
@@ -142,22 +164,47 @@ def run(room, frames, screenshot, next_room=None):
                     stepper.reset()
                     elapsed = 0.0
                     continue
-                if title is not None:
+                if title is not None and selection is None:
                     if not paused:
                         action = title.handle(event)
                         if action == "quit":
                             return
                         if action == "play":
-                            room = LanternRoom(load_map(STAGES[1]))
-                            view = LanternView(room, WIDTH, HEIGHT)
-                            next_room = 2
-                            title = None
-                            intro = view.intro = -OPENING_LEAD_IN
-                            skip_held = 0.0
-                            elapsed = 0.0
+                            try:
+                                clears = max(clears, load_clears(SAVE_PATH))
+                            except OSError:
+                                save_error = True
+                            selection = StageSelect(clears)
+                            selection.save_error = save_error
                             break
                     continue
+                if selection is not None:
+                    action = selection.handle(event) if not paused else None
+                    if action == "back":
+                        selection = None
+                        title = title or TitleScreen()
+                        break
+                    if isinstance(action, int):
+                        room = LanternRoom(load_map(STAGES[action]))
+                        view = LanternView(room, WIDTH, HEIGHT)
+                        next_room = action + 1 if action + 1 in STAGES else None
+                        selection = None
+                        title = None
+                        if action == 1:
+                            intro = view.intro = -OPENING_LEAD_IN
+                            skip_held = 0.0
+                        stepper.reset()
+                        elapsed = 0.0
+                        break
+                    continue
                 if event.kind == "key_down" and event.key == "escape":
+                    if campaign:
+                        selection = StageSelect(clears, room.data.properties["stage"])
+                        selection.save_error = save_error
+                        intro = ending = transition = None
+                        keys.clear()
+                        pending.clear()
+                        break
                     return
                 if (intro is not None or ending is not None) and event.key == "space":
                     if event.kind == "key_up":
@@ -191,11 +238,13 @@ def run(room, frames, screenshot, next_room=None):
                         elapsed = 0.0
                     elif event.key in ("space", "e"):
                         pending.add(event.key)
-            if title is not None:
+            if title is None and selection is None and not paused:
+                stepper.advance(elapsed, step)
+            if selection is not None:
+                selection.draw(backend, 0.0 if paused else elapsed)
+            elif title is not None:
                 title.draw(backend, 0.0 if paused else elapsed)
             else:
-                if not paused:
-                    stepper.advance(elapsed, step)
                 view.draw(backend)
                 if transition is not None:
                     draw_stage_transition(backend, transition)

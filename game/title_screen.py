@@ -8,7 +8,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 FONT = ASSETS / "ui/fonts/Cinzel.ttf"
 BACKGROUND = ASSETS / "ui/title_reservoir.png"
 ORB = ASSETS / "props/light_orb.png"
-TITLE_ROWS = (("PLAY", 293), ("SETTINGS", 244), ("QUIT", 195))
+TITLE_ROWS = (("START", 293), ("SETTINGS", 244), ("QUIT", 195))
 SETTINGS_ROWS = (("MENU MOTION", 232), ("BACK", 185))
 
 
