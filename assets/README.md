@@ -60,6 +60,8 @@ Stage 2의 발판은 `tiles/stage_02/`의 기계 부품 세 종류를 사용한�
 
 스토리 2번 방의 `props/dungeon_traps.png`는 ImageGen으로 만든 투명 스프라이트를 최근접 축소한 24×16 네 칸이다. 왼쪽부터 낙하석, 압력판, 금 간 석재, 낙하 파편이다. 발동 시간과 충돌 위치는 맵과 방 상태에서 관리한다.
 
+`props/rust_spears.png`는 ImageGen으로 만든 바닥 틈(24×6)과 녹슨 창 세 자루(24×20)다. 창이 올라오는 높이에 맞춰 시트 위쪽부터 잘라 바닥 위에 표시한다. 발판은 기존 `props/pressure_treadle.png`를 사용한다.
+
 `ui/stage_previews.png`는 실제 방을 pico2d로 렌더링해 자른 120×84 사진 열 장이다. 각 방의 지형을 읽기 쉽도록 카드 촬영에서만 광원 반경을 넓혔다. `ui/stage_lock.png`는 ImageGen에서 만든 녹슨 사슬(80×12)과 황동 자물쇠(24×30)를 담는다. 해금 중에는 사슬을 나눠 회전시키고 자물쇠를 떨어뜨린다.
 
 Stage 2의 `environments/stage_02/hoist_chain.png`는 사슬 고리와 톱니를 두 줄로 나눠 각 131×75 프레임 여덟 개를 담는다. 고리는 운반대가 이동할 때 최대 2화면 픽셀 위아래로 움직이며, 톱니는 고정된 축에서 회전한다. `props/chain_carriage.png`는 사슬을 따라 움직이는 13×13 광원 운반대다.

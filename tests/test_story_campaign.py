@@ -9,7 +9,7 @@ from game.map_loader import load_map
 
 ROUTES = {
     1: "70 j110 w30 134 j166 w30 225",
-    2: ("42 w65 81 119 137 w35 158 e 134 j113 w40 124 j145 w40 171 "
+    2: ("11 w40 j40 w26 42 w65 81 119 137 w35 158 e 134 j113 w40 124 j145 w40 171 "
         "134 w40 162 e 174 j199 w40 198 j221 w40 238 j269 w40 273"),
     3: "75 j113 w45 120 j145 w45 157 181 w45 196 j225 w45 216 234 j264 w45 305",
     4: "102 j133 w45 147 j178 w45 202 j238 w45 246 j275 w45 305",
@@ -30,9 +30,56 @@ ROUTES = {
 
 
 class StoryCampaignTest(unittest.TestCase):
+    def test_player_can_hold_the_spear_plate_before_sibling_arrives(self):
+        room = LanternRoom(load_map(STAGES[2]))
+        self.assertGreater(room.spear_height, 0)
+        room.step(1 / 60, 0, interact=True)
+        for _ in range(9):
+            room.step(1 / 60, 1)
+        for _ in range(8):
+            room.step(1 / 60, 0)
+        self.assertLess(room.sibling_x, 201)
+        self.assertTrue(room.spear_plate_pressed)
+        self.assertEqual(room.spear_height, 0)
+
+    def test_spear_plate_releases_when_sibling_jumps_once(self):
+        room = LanternRoom(load_map(STAGES[2]))
+        dt = 1 / 60
+
+        def let_sibling_reach_plate():
+            room.step(dt, 0, interact=True)
+            for _ in range(75):
+                room.step(dt, 0)
+            self.assertTrue(room.spear_plate_pressed)
+            self.assertEqual(room.spear_height, 0)
+
+        let_sibling_reach_plate()
+        for _ in range(35):
+            room.step(dt, 1)
+            if room.sibling_hop is not None:
+                break
+        self.assertIsNotNone(room.sibling_hop)
+        self.assertEqual(room.spear_height, 0)
+        for _ in range(40):
+            room.step(dt, 1)
+            if room.death_elapsed is not None:
+                break
+        self.assertEqual(room.death_elapsed, 0)
+        self.assertLess(room.sibling_y, 144)
+        self.assertGreater(room.spear_height, 0)
+
+        room.reset()
+        let_sibling_reach_plate()
+        for _ in range(32):
+            room.step(dt, 1)
+        self.assertGreater(room.x, 228)
+        self.assertIsNone(room.death_elapsed)
+        self.assertEqual(room.sibling_y, 144)
+
     def test_stage_two_punishes_rushing_and_waiting_under_the_low_lintel(self):
         room = LanternRoom(load_map(STAGES[2]))
-        room.step(1 / 60, 1, interact=True)
+        room.step(1 / 60, 0, interact=True)
+        room.x = 230
         for _ in range(85):
             room.step(1 / 60, 1)
             if room.death_elapsed is not None:

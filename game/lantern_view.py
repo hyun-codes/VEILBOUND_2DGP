@@ -223,6 +223,20 @@ class LanternView:
             pressed = plate.name in room.pressed_plates
             sprite("props/pressure_treadle.png", (3, 13, 26, 11),
                    plate.x + plate.width / 2 - 13, plate.y - (1 if pressed else 3), 26, 11)
+        if trap := room.spear_trap:
+            floor_y = trap.y + trap.height
+            plate_x = trap.properties["plateX"]
+            if height := round(room.spear_height):
+                rows = max(1, round(20 * height / trap.height))
+                sprite("props/rust_spears.png", (24, 0, 24, rows),
+                       trap.x, floor_y - height, trap.width, height)
+            sprite("props/rust_spears.png", (0, 0, 24, 6), trap.x - 1, floor_y, trap.width + 2, 3)
+            pressed = room.spear_plate_pressed
+            sprite("props/pressure_treadle.png", (3, 13, 26, 11),
+                   plate_x - 5, floor_y - (1 if pressed else 3), 10, 4)
+            if room.sibling_hop is not None and (age := room.elapsed - room.sibling_hop) < 0.13:
+                sprite("props/dungeon_traps.png", (72, 0, 24, 16),
+                       trap.x - 2, floor_y - 4 - age * 32, 12, 4)
         for part in room.data.sprites:
             if part.visual_role not in ("hoist_chain", "hoist_gears", "backdrop", 'rotating_frame', 'room_crank'):
                 backend.image(part.image, part.source,
@@ -304,7 +318,8 @@ class LanternView:
             bob = bool(room.sibling_travel) and int(room.elapsed * 12) % 2
             sprite("characters/story/sibling.png", (0, 0, 8, 15),
                    round(room.sibling_x) - 4, round(room.sibling_y) - 15 - bob, 8, 15,
-                   flip=room.sibling_travel < 0 or (not room.sibling_travel and room.sibling_x > room.x))
+                   flip=room.sibling_travel < 0 or (not room.sibling_travel and room.sibling_x > room.x),
+                   angle=0.14 if room.sibling_hop is not None else 0.0)
         lx, ly, radius = room.light
         left, top, width, height = self.camera.view
         visible_lights = (room.light, *(light for light in room.lights[1:] if

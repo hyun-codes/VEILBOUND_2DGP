@@ -368,7 +368,7 @@
         },
         {
           "id": 20,
-          "name": "Safe waiting place",
+          "name": "Sibling by the spear plate",
           "type": "Sibling",
           "x": 186,
           "y": 144,
@@ -387,12 +387,28 @@
               "value": 192
             }
           ]
+        },
+        {
+          "id": 21,
+          "name": "Rust spears",
+          "type": "SpearTrap",
+          "x": 214,
+          "y": 127,
+          "width": 14,
+          "height": 17,
+          "properties": [
+            {
+              "name": "plateX",
+              "type": "int",
+              "value": 203
+            }
+          ]
         }
       ]
     }
   ],
   "nextlayerid": 7,
-  "nextobjectid": 21,
+  "nextobjectid": 22,
   "properties": [
     {
       "name": "title",
