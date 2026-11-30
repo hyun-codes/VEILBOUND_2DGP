@@ -60,11 +60,16 @@ class TitleScreenTest(unittest.TestCase):
         surface = artwork(-1.65)
         collapse = artwork(-0.7)
         self.assertTrue(any(args[0].name == "opening_surface.png" for args in surface))
-        self.assertTrue(any(args[0].name == "sibling.png" for args in surface))
-        slab_before = [args[2] for args in surface if args[0].name == "opening_slab.png"]
-        slab_after = [args[2] for args in collapse if args[0].name == "opening_slab.png"]
-        self.assertLess(slab_after[3][1], slab_before[3][1])
-        self.assertEqual(slab_after[2], slab_before[2])
+        for name in ("raincoat_child.png", "sibling.png"):
+            feet_before = next(args[2][1] for args in surface if args[0].name == name)
+            feet_after = next(args[2][1] for args in collapse if args[0].name == name)
+            self.assertGreater(feet_before, 400)
+            self.assertLess(feet_after, feet_before)
+        self.assertFalse(any(args[0].name == "opening_gap.png" for args in surface))
+        self.assertTrue(any(args[0].name == "opening_gap.png" for args in collapse))
+        pieces = [args for args in collapse if args[0].name == "opening_surface.png"]
+        self.assertEqual(len(pieces), 3)
+        self.assertTrue(all(args[2][1] < 350 for args in pieces[1:]))
         falling = [args[2] for args in artwork(0.48) if args[0].name == "opening_wall.png"]
         landed = [args[2] for args in artwork(0.70) if args[0].name == "opening_wall.png"]
         self.assertEqual(len(falling), 1)
