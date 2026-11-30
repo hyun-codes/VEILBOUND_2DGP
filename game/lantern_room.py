@@ -185,11 +185,12 @@ class LanternRoom:
             if target not in self.sockets or target.y <= chute.y:
                 raise MapFormatError("A chute must lead to a socket below it")
             self.chute_targets[chute.name] = target
-        beacons = tuple(o for o in data.objects if o.kind == "Beacon")
-        self.beacons = {o.name: (o, o.properties.get("radius")) for o in beacons}
-        if len(self.beacons) != len(beacons) or "" in self.beacons:
-            raise MapFormatError("Beacons need unique names")
-        for beacon, radius in self.beacons.values():
+        lamps = tuple(o for o in data.objects if o.kind in ("Beacon", "FixedLamp"))
+        self.lamps = {o.name: (o, o.properties.get("radius")) for o in lamps}
+        self.beacons = {name: lamp for name, lamp in self.lamps.items() if lamp[0].kind == "Beacon"}
+        if len(self.lamps) != len(lamps) or "" in self.lamps:
+            raise MapFormatError("Lamps need unique names")
+        for beacon, radius in self.lamps.values():
             if not (type(radius) in (int, float) and isfinite(radius) and radius > 0
                     and self.WIDTH / 2 <= beacon.x <= data.width - self.WIDTH / 2
                     and 8 <= beacon.y <= data.height
@@ -200,20 +201,18 @@ class LanternRoom:
                 raise MapFormatError("A beacon's socket must refer to a socket")
             if beacon.properties.get("beam") and beacon.properties["beam"] not in self.aims:
                 raise MapFormatError("A beacon's beam must name a projector")
+        self.fixed_lights += tuple((lamp.x, lamp.y - 8, radius)
+                                   for lamp, radius in self.lamps.values() if lamp.kind == "FixedLamp")
         trap_names = {trap.name for trap in self.drop_traps}
         if "" in trap_names or len(trap_names) != len(self.drop_traps):
             raise MapFormatError("Drop traps need unique names")
         for trap in self.drop_traps:
             floor_y = trap.properties.get("floor")
             trigger_x = trap.properties.get("triggerX")
-            beacon = trap.properties.get("beacon")
             if (type(floor_y) is not int or not trap.y + trap.height < floor_y <= data.height
-                    or (trigger_x is None) == (beacon is None)
-                    or (trigger_x is not None and (type(trigger_x) is not int
-                                                   or not 4 <= trigger_x <= data.width - 4
-                                                   or not terrain.supported(trigger_x, floor_y, self.WIDTH)))
-                    or (beacon is not None and (not isinstance(beacon, str) or beacon not in self.beacons))):
-                raise MapFormatError("A drop trap needs a floor and either a treadle or a beacon")
+                    or type(trigger_x) is not int or not 4 <= trigger_x <= data.width - 4
+                    or not terrain.supported(trigger_x, floor_y, self.WIDTH)):
+                raise MapFormatError("A drop trap needs a supported floor trigger")
         if self.sibling:
             point = self.sibling
             destination = point.properties.get("destination")
@@ -360,8 +359,8 @@ class LanternRoom:
     def lights(self):
         bases = (self.light, self.rail.at(self.elapsed)) if self.rail else (self.light,)
         return bases + self.fixed_lights + self.projected_lights + tuple(
-            (beacon.x, beacon.y - 8, radius)
-            for name, (beacon, radius) in self.beacons.items() if name in self.lit_beacons)
+            (lamp.x, lamp.y - 8, radius)
+            for name, (lamp, radius) in self.beacons.items() if name in self.lit_beacons)
 
     @property
     def projected_lights(self):
@@ -435,12 +434,8 @@ class LanternRoom:
                     self.cracked_at.setdefault(ledge, self.elapsed)
         for trap in self.drop_traps:
             if trap.name not in self.drop_started:
-                if (trigger_x := trap.properties.get("triggerX")) is not None:
-                    tripped = (self.grounded and self.y == trap.properties["floor"]
-                               and abs(self.x - trigger_x) <= 4)
-                else:
-                    tripped = trap.properties["beacon"] in self.lit_beacons
-                if not tripped:
+                if not (self.grounded and self.y == trap.properties["floor"]
+                        and abs(self.x - trap.properties["triggerX"]) <= 4):
                     continue
                 self.drop_started[trap.name] = self.elapsed
             if (self.elapsed - self.drop_started[trap.name] >= self.DROP_WARNING

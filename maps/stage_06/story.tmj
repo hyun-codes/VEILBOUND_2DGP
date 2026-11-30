@@ -287,7 +287,7 @@
         {
           "id": 13,
           "name": "Outer wick",
-          "type": "Beacon",
+          "type": "FixedLamp",
           "x": 392,
           "y": 84,
           "width": 0,
@@ -298,18 +298,13 @@
               "name": "radius",
               "type": "int",
               "value": 24
-            },
-            {
-              "name": "socket",
-              "type": "string",
-              "value": "Door recess"
             }
           ]
         },
         {
           "id": 14,
           "name": "Sunken wick",
-          "type": "Beacon",
+          "type": "FixedLamp",
           "x": 455,
           "y": 183,
           "width": 0,

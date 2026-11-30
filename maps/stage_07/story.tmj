@@ -375,7 +375,7 @@
         {
           "id": 21,
           "name": "Upper bridge wick",
-          "type": "Beacon",
+          "type": "FixedLamp",
           "x": 459,
           "y": 83,
           "width": 0,
@@ -392,7 +392,7 @@
         {
           "id": 22,
           "name": "Footing wick",
-          "type": "Beacon",
+          "type": "FixedLamp",
           "x": 474,
           "y": 182,
           "width": 0,
@@ -403,16 +403,6 @@
               "name": "radius",
               "type": "int",
               "value": 28
-            },
-            {
-              "name": "socket",
-              "type": "string",
-              "value": "Landing cradle"
-            },
-            {
-              "name": "beam",
-              "type": "string",
-              "value": "Paired gallery lens"
             }
           ]
         },

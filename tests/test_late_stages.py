@@ -10,17 +10,16 @@ ROOT = Path(__file__).resolve().parents[1]
 class LateStageTest(unittest.TestCase):
     def test_every_late_room_requires_an_e_only_progress_condition(self):
         from game.app import STAGES
-        for stage in range(6, 10):
+        for stage in range(6, 11):
             with self.subTest(stage=stage):
                 room = LanternRoom(load_map(STAGES[stage]))
-                # Walking can load plates, but cannot ignite beacons or dock the orb.
-                self.assertTrue(room.beacons or (room.exit_socket is not None
-                                                 and room.exit_socket is not room.initial_socket))
+                # The orb must leave its initial socket even with the fixed lamps already on.
+                self.assertTrue(room.exit.properties.get("carry") or
+                                (room.exit_socket is not None and room.exit_socket is not room.initial_socket))
                 for tick in range(160):
                     room.step(1 / 60, 1 if tick % 160 < 80 else -1, jump=tick % 31 == 0)
                     self.assertFalse(room.complete)
                     self.assertIs(room.socket, room.initial_socket)
-                    self.assertFalse(room.lit_beacons)
 
     def start(self, stage, filename):
         self.room = LanternRoom(load_map(ROOT / f'maps/stage_{stage:02d}' / filename))

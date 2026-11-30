@@ -294,7 +294,7 @@
         {
           "id": 12,
           "name": "Threshold lamp",
-          "type": "Beacon",
+          "type": "FixedLamp",
           "x": 363,
           "y": 144,
           "width": 0,
@@ -305,11 +305,6 @@
               "name": "radius",
               "type": "int",
               "value": 5
-            },
-            {
-              "name": "socket",
-              "type": "string",
-              "value": "Recess"
             }
           ]
         },
@@ -352,10 +347,10 @@
         },
         {
           "id": 19,
-          "name": "Wick crusher",
+          "name": "Low lintel crusher",
           "type": "DropTrap",
           "x": 359,
-          "y": 117,
+          "y": 122,
           "width": 21,
           "height": 10,
           "properties": [
@@ -365,9 +360,9 @@
               "value": 144
             },
             {
-              "name": "beacon",
-              "type": "string",
-              "value": "Threshold lamp"
+              "name": "triggerX",
+              "type": "int",
+              "value": 363
             }
           ]
         },

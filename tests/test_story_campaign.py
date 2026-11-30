@@ -9,28 +9,28 @@ from game.map_loader import load_map
 
 ROUTES = {
     1: "70 j110 w30 134 j166 w30 225",
-    2: ("42 w65 81 119 137 w35 158 e 134 j113 w40 124 j145 w40 171 e "
+    2: ("42 w65 81 119 137 w35 158 e 134 j113 w40 124 j145 w40 171 "
         "134 w40 162 e 174 j199 w40 198 j221 w40 238 j269 w40 273"),
     3: "75 j113 w45 120 j145 w45 157 181 w45 196 j225 w45 216 234 j264 w45 305",
     4: "102 j133 w45 147 j178 w45 202 j238 w45 246 j275 w45 305",
-    5: "172 e 186 w30 207 w40 247 w45 295 e 254 e 309 j337 w42 j363 w42 365 j387 w45 433",
-    6: ("111 j142 w40 146 j172 w40 173 e j197 w35 e 173 w35 e 212 w55 "
-        "264 e 282 284 j310 w40 312 j344 w40 385"),
-    7: ("83 j108 w35 133 151 w45 163 e 174 e w50 282 e 162 e 292 j313 w40 304 j273 "
-        "w40 277 j302 w40 305 j278 w40 267 e 289 j325 w40 348 w40 365 j395 w40 449"),
+    5: "172 e 186 w30 207 w40 247 w45 295 254 e 309 j337 w42 j363 w42 365 j387 w45 433",
+    6: ("111 j142 w40 146 j172 w40 173 e j197 w35 173 w35 e 212 w55 "
+        "264 282 284 j310 w40 312 j344 w40 385"),
+    7: ("83 j108 w35 133 151 w45 163 e 174 e w50 282 162 e 292 j313 w40 304 j273 "
+        "w40 277 j302 w40 305 j278 w40 267 289 j325 w40 348 w40 365 j395 w40 449"),
     8: ("110 j141 w40 148 j179 w40 201 j237 w40 216 w40 225 w40 e 229 e w45 272 j290 "
-        "w50 e 227 e w45 204 j187 w40 j211 w40 j237 w40 e 216 w40 228 w40 223 e "
+        "w50 227 e w45 204 j187 w40 j211 w40 j237 w40 216 w40 228 w40 223 e "
         "290 j316 w40 j345 w40 j377 w40 390 j423 w40 465"),
     9: ("110 133 w40 158 w40 213 270 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 e w40 "
-        "313 j293 w40 e 313 w55 304 w50 337 213 e 195 e w45 199 j171 w45 163 174 e 199 w45 "
-        "313 e 214 e 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 365 w45 386 409 w35 "
+        "313 j293 w40 313 w55 304 w50 337 213 e 195 e w45 199 j171 w45 163 174 199 w45 "
+        "313 214 e 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 365 w45 386 409 w35 "
         "419 j452 w40 497"),
     10: "106 121 w40 139 w35 166 e 137 j118 w40 126 j146 w40 215 337 w60",
 }
 
 
 class StoryCampaignTest(unittest.TestCase):
-    def test_stage_two_punishes_rushing_and_waiting_under_the_second_crusher(self):
+    def test_stage_two_punishes_rushing_and_waiting_under_the_low_lintel(self):
         room = LanternRoom(load_map(STAGES[2]))
         room.step(1 / 60, 1, interact=True)
         for _ in range(85):
@@ -40,10 +40,9 @@ class StoryCampaignTest(unittest.TestCase):
         self.assertEqual(room.death_elapsed, 0.0)
 
         room.reset()
-        beacon, _ = room.beacons["Threshold lamp"]
+        lamp, _ = room.lamps["Threshold lamp"]
         room.socket = room.data.object_named("Recess")
-        room.x, room.y = beacon.x, beacon.y
-        room.step(1 / 60, 0, interact=True)
+        room.x, room.y = lamp.x, lamp.y
         for _ in range(50):
             room.step(1 / 60, 0)
             if room.death_elapsed is not None:
@@ -63,10 +62,10 @@ class StoryCampaignTest(unittest.TestCase):
         room.reset()
         self.assertFalse(room.cracked_at)
 
-    def test_lit_beacons_animate_fire_and_embers_until_reset(self):
+    def test_fixed_lamp_animates_without_an_interaction_and_stays_on_after_reset(self):
         room = LanternRoom(load_map(STAGES[6]))
-        beacon, radius = room.beacons["Sunken wick"]
-        room.x, room.y, room.socket = beacon.x, beacon.y, None
+        lamp, radius = room.lamps["Sunken wick"]
+        room.x, room.y, room.socket = lamp.x, lamp.y, None
         view = LanternView(room, 800, 600)
         backend = Mock()
 
@@ -76,21 +75,20 @@ class StoryCampaignTest(unittest.TestCase):
             return [(call.args[1], call.args[2]) for call in backend.image.call_args_list
                     if call.args[0].name == "beacon_fire.png"]
 
-        self.assertEqual(effects(), [])
-        room.step(1 / 60, 0, interact=True)
-        self.assertIn(beacon.name, room.lit_beacons)
+        self.assertIsNone(room.interaction())
         first = effects()
-        self.assertEqual(len(first), 4)
+        self.assertEqual(len(first), 8)
+        room.step(1 / 60, 0, interact=True)
         for _ in range(12):
             room.step(1 / 60, 0)
         second = effects()
         self.assertNotEqual(first[0][0], second[0][0])
         self.assertNotEqual([ember[1] for ember in first[1:]], [ember[1] for ember in second[1:]])
-        self.assertIn((beacon.x, beacon.y - 8, radius), room.lights)
+        self.assertIn((lamp.x, lamp.y - 8, radius), room.lights)
         room.reset()
-        self.assertEqual(effects(), [])
+        self.assertIn((lamp.x, lamp.y - 8, radius), room.lights)
 
-    def test_unlit_wicks_show_a_live_hint_only_by_the_locked_exit(self):
+    def test_exit_only_hints_at_the_remaining_non_lamp_requirements(self):
         room = LanternRoom(load_map(STAGES[6]))
         room.socket = None
         view = LanternView(room, 800, 600)
@@ -100,17 +98,6 @@ class StoryCampaignTest(unittest.TestCase):
 
         room.x, room.y = room.exit.x - 3, room.exit.y + room.exit.height
         view.camera.focus(room.x, room.y)
-        view.draw(backend)
-        self.assertEqual(backend.text.call_args_list[0].args[2], "아직 꺼진 등잔이 2개 남았다.")
-
-        backend.text.reset_mock()
-        room.lit_beacons.add("Sunken wick")
-        view.draw(backend)
-        self.assertEqual(backend.text.call_args_list[0].args[2], "아직 꺼진 등잔이 1개 남았다.")
-        self.assertIn("받침대", backend.text.call_args_list[1].args[2])
-
-        backend.text.reset_mock()
-        room.lit_beacons.update(room.beacons)
         view.draw(backend)
         self.assertEqual(backend.text.call_args_list[0].args[2], "아직 찾지 못한 열쇠가 1개 남았다.")
 
@@ -148,6 +135,7 @@ class StoryCampaignTest(unittest.TestCase):
         for stage, route in ROUTES.items():
             with self.subTest(stage=stage):
                 room = LanternRoom(load_map(STAGES[stage]))
+                self.assertFalse(room.beacons)
                 self.replay(room, "e " + route)
                 if stage == 4:
                     self.assertEqual(room.sibling_y, room.sibling.properties["fallY"])

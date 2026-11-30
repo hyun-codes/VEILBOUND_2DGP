@@ -486,7 +486,7 @@
         {
           "id": 26,
           "name": "Vault wick",
-          "type": "Beacon",
+          "type": "FixedLamp",
           "x": 491,
           "y": 90,
           "width": 0,
@@ -503,7 +503,7 @@
         {
           "id": 27,
           "name": "Well wick",
-          "type": "Beacon",
+          "type": "FixedLamp",
           "x": 504,
           "y": 185,
           "width": 0,
@@ -514,23 +514,13 @@
               "name": "radius",
               "type": "int",
               "value": 24
-            },
-            {
-              "name": "socket",
-              "type": "string",
-              "value": "Transfer cradle"
-            },
-            {
-              "name": "beam",
-              "type": "string",
-              "value": "Upper lens"
             }
           ]
         },
         {
           "id": 28,
           "name": "Return wick",
-          "type": "Beacon",
+          "type": "FixedLamp",
           "x": 366,
           "y": 159,
           "width": 0,
@@ -541,16 +531,6 @@
               "name": "radius",
               "type": "int",
               "value": 23
-            },
-            {
-              "name": "socket",
-              "type": "string",
-              "value": "Transfer cradle"
-            },
-            {
-              "name": "beam",
-              "type": "string",
-              "value": "Bottom lens"
             }
           ]
         },

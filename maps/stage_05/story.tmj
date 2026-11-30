@@ -284,7 +284,7 @@
         {
           "id": 13,
           "name": "Bottom wick",
-          "type": "Beacon",
+          "type": "FixedLamp",
           "x": 486,
           "y": 198,
           "width": 0,
@@ -295,11 +295,6 @@
               "name": "radius",
               "type": "int",
               "value": 18
-            },
-            {
-              "name": "socket",
-              "type": "string",
-              "value": "Catch basin"
             }
           ]
         },

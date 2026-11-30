@@ -207,10 +207,18 @@ class LanternView:
                 sprite("props/dungeon_traps.png", (72, 0, 24, 16),
                        slab.x, slab.y + 240 * fall * fall, slab.width, 9)
         for trap in room.drop_traps:
-            if (trigger := trap.properties.get("triggerX")) is not None:
-                pressed = trap.name in room.drop_started
-                sprite("props/dungeon_traps.png", (24, 0, 24, 5),
-                       trigger - 5, trap.properties["floor"] - (1 if pressed else 2), 10, 2)
+            floor_y = trap.properties["floor"]
+            pressed = trap.name in room.drop_started
+            sprite("props/dungeon_traps.png", (24, 0, 24, 5),
+                   trap.properties["triggerX"] - 5, floor_y - (1 if pressed else 2), 10, 2)
+            since_impact = (room.elapsed - room.drop_started.get(trap.name, room.elapsed)
+                            - room.DROP_WARNING - room.DROP_FALL)
+            if 0 <= since_impact < 0.20:
+                spread = round(36 * since_impact)
+                lift = round(18 * since_impact * (1 - since_impact / 0.20))
+                for x in (trap.x - 5 - spread, trap.x + trap.width - 2 + spread):
+                    sprite("props/dungeon_traps.png", (72, 0, 24, 16),
+                           x, floor_y - 5 - lift, 7, 5)
         for plate in room.plates:
             pressed = plate.name in room.pressed_plates
             sprite("props/pressure_treadle.png", (3, 13, 26, 11),
@@ -263,12 +271,14 @@ class LanternView:
         for receiver in room.receivers:
             sprite("props/lens_receiver.png", (9 if room.receiver_lit(receiver) else 0, 0, 9, 11),
                    receiver.x - 4, receiver.y - 5, 9, 11)
-        for i, (name, (beacon, _)) in enumerate(room.beacons.items()):
-            frame = 11 if name in room.lit_beacons else 0
+        for name, (beacon, _) in room.lamps.items():
+            frame = 11 if beacon.kind == "FixedLamp" or name in room.lit_beacons else 0
             top = 5 if frame else 0
             sprite("props/vault_beacon.png", (frame, top, 11, 14 - top),
                    beacon.x - 5, beacon.y - 14 + top, 11, 14 - top)
-            if not story or locked:
+        if not story or locked:
+            for i, name in enumerate(room.beacons):
+                frame = 11 if name in room.lit_beacons else 0
                 sprite("props/vault_beacon.png", (frame + 4, 4, 3, 3),
                        door.x - 2 + i % 3 * 6, door.y - 9 + i // 3 * 4, 3, 3)
 
@@ -304,8 +314,8 @@ class LanternView:
             draw_combined_darkness(backend, self.camera, visible_lights)
         else:
             draw_darkness(backend, self.camera, lx, ly, radius)
-        for i, (name, (beacon, _)) in enumerate(room.beacons.items()):
-            if name in room.lit_beacons:
+        for i, (name, (beacon, _)) in enumerate(room.lamps.items()):
+            if beacon.kind == "FixedLamp" or name in room.lit_beacons:
                 draw_beacon_fire(sprite, beacon.x, beacon.y - 9, room.elapsed + i * 0.16)
         if room.chamber and room.rotation_control:
             draw_chamber()

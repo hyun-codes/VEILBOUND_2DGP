@@ -367,7 +367,7 @@
         {
           "id": 19,
           "name": "Overhang wick",
-          "type": "Beacon",
+          "type": "FixedLamp",
           "x": 434,
           "y": 126,
           "width": 0,
@@ -378,23 +378,13 @@
               "name": "radius",
               "type": "int",
               "value": 27
-            },
-            {
-              "name": "socket",
-              "type": "string",
-              "value": "Drain foot"
-            },
-            {
-              "name": "beam",
-              "type": "string",
-              "value": "Drain lens"
             }
           ]
         },
         {
           "id": 20,
           "name": "Drain wick",
-          "type": "Beacon",
+          "type": "FixedLamp",
           "x": 478,
           "y": 198,
           "width": 0,
@@ -405,16 +395,6 @@
               "name": "radius",
               "type": "int",
               "value": 25
-            },
-            {
-              "name": "socket",
-              "type": "string",
-              "value": "Drain foot"
-            },
-            {
-              "name": "beam",
-              "type": "string",
-              "value": "Drain lens"
             }
           ]
         },
