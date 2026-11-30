@@ -172,7 +172,27 @@
           "type": "Ground",
           "x": 416,
           "y": 144,
-          "width": 384,
+          "width": 19,
+          "height": 12,
+          "properties": []
+        },
+        {
+          "id": 16,
+          "name": "Fractured crossing",
+          "type": "BrittleLedge",
+          "x": 435,
+          "y": 144,
+          "width": 22,
+          "height": 5,
+          "properties": []
+        },
+        {
+          "id": 17,
+          "name": "Floor after the fracture",
+          "type": "Ground",
+          "x": 457,
+          "y": 144,
+          "width": 343,
           "height": 12,
           "properties": []
         }
@@ -308,12 +328,76 @@
               "value": true
             }
           ]
+        },
+        {
+          "id": 18,
+          "name": "First crusher",
+          "type": "DropTrap",
+          "x": 254,
+          "y": 105,
+          "width": 17,
+          "height": 11,
+          "properties": [
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 144
+            },
+            {
+              "name": "triggerX",
+              "type": "int",
+              "value": 234
+            }
+          ]
+        },
+        {
+          "id": 19,
+          "name": "Wick crusher",
+          "type": "DropTrap",
+          "x": 359,
+          "y": 117,
+          "width": 21,
+          "height": 10,
+          "properties": [
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 144
+            },
+            {
+              "name": "beacon",
+              "type": "string",
+              "value": "Threshold lamp"
+            }
+          ]
+        },
+        {
+          "id": 20,
+          "name": "Safe waiting place",
+          "type": "Sibling",
+          "x": 186,
+          "y": 144,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "destination",
+              "type": "int",
+              "value": 226
+            },
+            {
+              "name": "trigger",
+              "type": "int",
+              "value": 192
+            }
+          ]
         }
       ]
     }
   ],
   "nextlayerid": 7,
-  "nextobjectid": 16,
+  "nextobjectid": 21,
   "properties": [
     {
       "name": "title",

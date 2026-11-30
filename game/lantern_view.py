@@ -183,11 +183,34 @@ class LanternView:
                 backend.image(part.image, (sx + frame * sw, sy, sw, sh), (x, y, w, h))
         if room.chamber:
             draw_chamber()
+        for trap in room.drop_traps:
+            age = room.elapsed - room.drop_started.get(trap.name, room.elapsed)
+            if block := room.trap_block(trap):
+                shake = round(sin(age * 92)) if age < room.DROP_WARNING else 0
+                sprite("props/dungeon_traps.png", (0, 0, 24, 16),
+                       block.x + shake, block.y, block.width, block.height)
+                if 0 < age < room.DROP_WARNING:
+                    sprite("props/dungeon_traps.png", (72, 0, 24, 16),
+                           block.x + 4, block.y + block.height + age * 23, 9, 6)
         stone = "environments/story/stone.png" if story else "tiles/stone_ledge.png"
         for ground in room.ground:
             ledge(stone, ground, 16)
         for p in room.platforms:
             ledge(stone if story else "tiles/lantern_ledge.png", p, 5)
+        for slab in room.brittle_ledges:
+            age = room.elapsed - room.cracked_at.get(slab, room.elapsed)
+            if age < room.CRUMBLE_DELAY:
+                shake = int(age * 30) % 2
+                sprite("props/dungeon_traps.png", (48, 0, 24, 7),
+                       slab.x, slab.y + shake, slab.width, slab.height)
+            elif (fall := age - room.CRUMBLE_DELAY) < 0.34:
+                sprite("props/dungeon_traps.png", (72, 0, 24, 16),
+                       slab.x, slab.y + 240 * fall * fall, slab.width, 9)
+        for trap in room.drop_traps:
+            if (trigger := trap.properties.get("triggerX")) is not None:
+                pressed = trap.name in room.drop_started
+                sprite("props/dungeon_traps.png", (24, 0, 24, 5),
+                       trigger - 5, trap.properties["floor"] - (1 if pressed else 2), 10, 2)
         for plate in room.plates:
             pressed = plate.name in room.pressed_plates
             sprite("props/pressure_treadle.png", (3, 13, 26, 11),

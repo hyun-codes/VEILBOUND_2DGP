@@ -35,6 +35,10 @@ class LanternRoom:
     MIN_RISE_TIME = 0.06
     RELEASE_GRAVITY = 2400.0
     APEX_FALL_SPEED = 40.0
+    CRUMBLE_DELAY = 0.18
+    DROP_WARNING = 0.26
+    DROP_FALL = 0.25
+    DROP_SINK = 0.21
 
     def __init__(self, data):
         self.data = data
@@ -60,6 +64,9 @@ class LanternRoom:
         self.platforms = tuple(Solid(o.x, o.y, o.width, o.height)
                                for o in data.objects if o.kind == "LightPlatform")
         self.props = tuple(o for o in data.objects if o.kind in ("Wall", "Box"))
+        self.brittle_ledges = tuple(Solid(o.x, o.y, o.width, o.height)
+                                    for o in data.objects if o.kind == "BrittleLedge")
+        self.drop_traps = tuple(o for o in data.objects if o.kind == "DropTrap")
         crates = tuple(o for o in data.objects if o.kind == "PushCrate")
         if len(crates) > 1:
             raise MapFormatError("A room supports one movable crate")
@@ -68,7 +75,7 @@ class LanternRoom:
         self.key_starts = self.keys
         self.plates = tuple(o for o in data.objects if o.kind == "PressurePlate")
         self.floods = tuple(o for o in data.objects if o.kind == "Flood")
-        self.stationary_terrain = self.ground + self.platforms + tuple(
+        self.stationary_terrain = self.ground + self.platforms + self.brittle_ledges + tuple(
             Solid(o.x, o.y, o.width, o.height) for o in self.props) + data.solids
         self.terrain = self.stationary_terrain + tuple(
             Solid(o.x, o.y, o.width, o.height) for o in self.rotating_platforms)
@@ -76,7 +83,7 @@ class LanternRoom:
         initial = [o for o in self.sockets if o.properties.get("initial") is True]
         if len(initial) != 1 or not self.ground or not (self.platforms or data.solids):
             raise MapFormatError("A lantern room needs ground, light platforms and exactly one starting socket")
-        for obj in (*self.terrain, *self.keys, *crates, *self.floods, *self.plates,
+        for obj in (*self.terrain, *self.keys, *crates, *self.floods, *self.plates, *self.drop_traps,
                     *self.rotating_platforms, self.exit):
             if not (0 <= obj.x < obj.x + obj.width <= data.width
                     and 0 <= obj.y < obj.y + obj.height <= data.height
@@ -193,6 +200,20 @@ class LanternRoom:
                 raise MapFormatError("A beacon's socket must refer to a socket")
             if beacon.properties.get("beam") and beacon.properties["beam"] not in self.aims:
                 raise MapFormatError("A beacon's beam must name a projector")
+        trap_names = {trap.name for trap in self.drop_traps}
+        if "" in trap_names or len(trap_names) != len(self.drop_traps):
+            raise MapFormatError("Drop traps need unique names")
+        for trap in self.drop_traps:
+            floor_y = trap.properties.get("floor")
+            trigger_x = trap.properties.get("triggerX")
+            beacon = trap.properties.get("beacon")
+            if (type(floor_y) is not int or not trap.y + trap.height < floor_y <= data.height
+                    or (trigger_x is None) == (beacon is None)
+                    or (trigger_x is not None and (type(trigger_x) is not int
+                                                   or not 4 <= trigger_x <= data.width - 4
+                                                   or not terrain.supported(trigger_x, floor_y, self.WIDTH)))
+                    or (beacon is not None and (not isinstance(beacon, str) or beacon not in self.beacons))):
+                raise MapFormatError("A drop trap needs a floor and either a treadle or a beacon")
         if self.sibling:
             point = self.sibling
             destination = point.properties.get("destination")
@@ -225,6 +246,8 @@ class LanternRoom:
         self.socket = self.initial_socket
         self.collected = set()
         self.lit_beacons = set()
+        self.cracked_at = {}
+        self.drop_started = {}
         self.elapsed = 0.0
         self.aim_indices = dict.fromkeys(self.aims, 0)
         self.turning = {}
@@ -384,10 +407,47 @@ class LanternRoom:
                         yield Solid(left, y, end - left, 1)
 
     def collision(self, *, include_crate=True):
-        bodies = self.terrain + ((self.crate,) if include_crate and self.crate else ())
+        bodies = self.terrain
+        if self.cracked_at:
+            bodies = tuple(body for body in bodies if
+                           self.elapsed - self.cracked_at.get(body, self.elapsed) < self.CRUMBLE_DELAY)
+        if include_crate and self.crate:
+            bodies += (self.crate,)
         if self.story_door_closed:
             bodies += (self.exit,)
         return CollisionWorld(strip for body in bodies for strip in self.exposed(body))
+
+    def trap_block(self, trap):
+        age = self.elapsed - self.drop_started.get(trap.name, self.elapsed)
+        if age < self.DROP_WARNING:
+            return trap
+        progress = (age - self.DROP_WARNING) / self.DROP_FALL
+        sink = max(0, age - self.DROP_WARNING - self.DROP_FALL) / self.DROP_SINK
+        if sink >= 1:
+            return None
+        distance = trap.properties["floor"] - trap.height - trap.y
+        return replace(trap, y=trap.y + distance * min(1, progress) ** 2 + trap.height * sink)
+
+    def update_traps(self):
+        if self.grounded:
+            for ledge in self.brittle_ledges:
+                if self.y == ledge.y and ledge.x <= self.x < ledge.x + ledge.width:
+                    self.cracked_at.setdefault(ledge, self.elapsed)
+        for trap in self.drop_traps:
+            if trap.name not in self.drop_started:
+                if (trigger_x := trap.properties.get("triggerX")) is not None:
+                    tripped = (self.grounded and self.y == trap.properties["floor"]
+                               and abs(self.x - trigger_x) <= 4)
+                else:
+                    tripped = trap.properties["beacon"] in self.lit_beacons
+                if not tripped:
+                    continue
+                self.drop_started[trap.name] = self.elapsed
+            if (self.elapsed - self.drop_started[trap.name] >= self.DROP_WARNING
+                    and (block := self.trap_block(trap))
+                    and self._touches(block) and any(self._touches(row) for row in self.exposed(block))):
+                return True
+        return False
 
     def move_crate(self, dt, direction, jumping):
         crate = self.crate
@@ -626,7 +686,7 @@ class LanternRoom:
             self.start_jump(jump_held)
             landed = False
         self.walk_time = self.walk_time + dt if landed and self.x != previous_x else 0.0
-        if (not landed and self.y >= self.data.height) or any(
+        if self.update_traps() or (not landed and self.y >= self.data.height) or any(
                 flood.x <= self.x < flood.x + flood.width
                 and flood.y + flood.height - self.water_depth(flood) < self.y < flood.y + flood.height
                 for flood in self.floods):

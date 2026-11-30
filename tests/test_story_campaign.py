@@ -9,8 +9,8 @@ from game.map_loader import load_map
 
 ROUTES = {
     1: "70 j110 w30 134 j166 w30 225",
-    2: ("81 119 137 w35 158 e 134 j113 w40 124 j145 w40 171 e "
-        "134 w40 162 e 174 j199 w40 198 j221 w40 273"),
+    2: ("42 w65 81 119 137 w35 158 e 134 j113 w40 124 j145 w40 171 e "
+        "134 w40 162 e 174 j199 w40 198 j221 w40 238 j269 w40 273"),
     3: "75 j113 w45 120 j145 w45 157 181 w45 196 j225 w45 216 234 j264 w45 305",
     4: "102 j133 w45 147 j178 w45 202 j238 w45 246 j275 w45 305",
     5: "172 e 186 w30 207 w40 247 w45 295 e 254 e 309 j337 w42 j363 w42 365 j387 w45 433",
@@ -30,6 +30,39 @@ ROUTES = {
 
 
 class StoryCampaignTest(unittest.TestCase):
+    def test_stage_two_punishes_rushing_and_waiting_under_the_second_crusher(self):
+        room = LanternRoom(load_map(STAGES[2]))
+        room.step(1 / 60, 1, interact=True)
+        for _ in range(85):
+            room.step(1 / 60, 1)
+            if room.death_elapsed is not None:
+                break
+        self.assertEqual(room.death_elapsed, 0.0)
+
+        room.reset()
+        beacon, _ = room.beacons["Threshold lamp"]
+        room.socket = room.data.object_named("Recess")
+        room.x, room.y = beacon.x, beacon.y
+        room.step(1 / 60, 0, interact=True)
+        for _ in range(50):
+            room.step(1 / 60, 0)
+            if room.death_elapsed is not None:
+                break
+        self.assertEqual(room.death_elapsed, 0.0)
+
+    def test_stage_two_brittle_ledge_breaks_and_resets(self):
+        room = LanternRoom(load_map(STAGES[2]))
+        ledge, = room.brittle_ledges
+        room.socket = None
+        room.x, room.y = ledge.x + 5, ledge.y
+        room.step(1 / 60, 0)
+        self.assertTrue(room.collision().supported(room.x, room.y, room.WIDTH))
+        for _ in range(18):
+            room.step(1 / 60, 0)
+        self.assertFalse(room.collision().supported(room.x, ledge.y, room.WIDTH))
+        room.reset()
+        self.assertFalse(room.cracked_at)
+
     def test_lit_beacons_animate_fire_and_embers_until_reset(self):
         room = LanternRoom(load_map(STAGES[6]))
         beacon, radius = room.beacons["Sunken wick"]
