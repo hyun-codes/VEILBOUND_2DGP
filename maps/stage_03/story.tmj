@@ -265,12 +265,33 @@
               "value": true
             }
           ]
+        },
+        {
+          "id": 15,
+          "name": "Loft threshold stone",
+          "type": "DropTrap",
+          "x": 247,
+          "y": 104,
+          "width": 33,
+          "height": 29,
+          "properties": [
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 144
+            },
+            {
+              "name": "triggerX",
+              "type": "int",
+              "value": 222
+            }
+          ]
         }
       ]
     }
   ],
   "nextlayerid": 7,
-  "nextobjectid": 15,
+  "nextobjectid": 16,
   "properties": [
     {
       "name": "title",

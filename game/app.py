@@ -7,7 +7,7 @@ from time import perf_counter, sleep
 from game.lantern_room import LanternRoom
 from game.lantern_view import ASSETS, LanternView
 from game.map_loader import MapFormatError, load_map
-from game.opening import OPENING_LEAD_IN
+from game.opening import OPENING_LEAD_IN, draw_escape_surface
 from game.pico2d_backend import Pico2DBackend
 from game.stage_select import SAVE_PATH, StageSelect, load_clears, save_clears
 from game.timing import FixedStepper
@@ -29,6 +29,7 @@ WIDTH, HEIGHT = 800, 600
 FADE_OUT = 0.28
 BLACKOUT = 0.14
 FADE_IN = 0.30
+ESCAPE_ENDING = 3.2
 
 
 def walk_into_room(view, next_room):
@@ -103,7 +104,7 @@ def run(room, frames, screenshot, next_room=None):
             ending += dt
             skip_held = skip_held + dt if "space" in keys else 0.0
             if skip_held >= 0.7:
-                ending = max(ending, 1.2)
+                ending = max(ending, ESCAPE_ENDING if room.escape_winch else 1.2)
             return
         if transition is not None:
             previous = transition
@@ -213,7 +214,8 @@ def run(room, frames, screenshot, next_room=None):
                         keys.add("space")
                     continue
                 if ending is not None:
-                    if ending >= 1.2 and event.kind == "key_down" and event.key == "enter":
+                    ending_duration = ESCAPE_ENDING if room.escape_winch else 1.2
+                    if ending >= ending_duration and event.kind == "key_down" and event.key == "enter":
                         title = TitleScreen()
                         ending = None
                         keys.clear()
@@ -249,7 +251,10 @@ def run(room, frames, screenshot, next_room=None):
                 if transition is not None:
                     draw_stage_transition(backend, transition)
                 if ending is not None:
-                    fraction = min(1, ending / 1.2)
+                    if room.escape_winch:
+                        draw_escape_surface(backend, ASSETS, ending, WIDTH, HEIGHT)
+                    fade_elapsed = ending - (ESCAPE_ENDING - 1.2 if room.escape_winch else 0)
+                    fraction = max(0, min(1, fade_elapsed / 1.2))
                     backend.overlay((0, 0, WIDTH, HEIGHT), (5, 8, 12, round(255 * fraction)))
                     if fraction == 1:
                         font = ASSETS / "ui/fonts/Cinzel.ttf"

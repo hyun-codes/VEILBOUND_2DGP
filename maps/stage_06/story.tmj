@@ -382,12 +382,65 @@
               "value": true
             }
           ]
+        },
+        {
+          "id": 22,
+          "name": "Iron teeth at the entrance",
+          "type": "TimedSpears",
+          "x": 267,
+          "y": 128,
+          "width": 15,
+          "height": 16,
+          "properties": [
+            {
+              "name": "offset",
+              "type": "int",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "id": 23,
+          "name": "Stone by the key",
+          "type": "DropTrap",
+          "x": 466,
+          "y": 143,
+          "width": 33,
+          "height": 29,
+          "properties": [
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 183
+            },
+            {
+              "name": "triggerX",
+              "type": "int",
+              "value": 445
+            }
+          ]
+        },
+        {
+          "id": 24,
+          "name": "Raised teeth after the stairs",
+          "type": "TimedSpears",
+          "x": 603,
+          "y": 125,
+          "width": 17,
+          "height": 19,
+          "properties": [
+            {
+              "name": "offset",
+              "type": "float",
+              "value": 0.55
+            }
+          ]
         }
       ]
     }
   ],
   "nextlayerid": 7,
-  "nextobjectid": 22,
+  "nextobjectid": 25,
   "properties": [
     {
       "name": "title",

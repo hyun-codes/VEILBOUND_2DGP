@@ -15,6 +15,11 @@ MASK_SIZE = 221
 CHAIN_FRAMES = 8
 CHAIN_FRAME_TRAVEL = 1.5
 DEATH_KICK = ((4, -1), (-3, 1), (2, -1), (-1, 0))
+TRAP_KICKS = {
+    "boulder": ((0, -8), (0, 4), (-2, -2), (1, 0)),
+    "ram": ((-9, 0), (5, 0), (-3, 1), (1, 0)),
+    "spears": ((0, 6), (2, -3), (-1, 2), (0, -1)),
+}
 DEATH_FRAME_STARTS = (0, 0.08, 0.16, 0.25, 0.35, 0.50)
 DEATH_FADE_START = 0.55
 FIRE_FRAMES = (0, 1, 2, 1, 3, 2)
@@ -117,22 +122,35 @@ class LanternView:
             return
         room = self.room
         death = room.death_elapsed
-        kick = int(death * 32) if death is not None else len(DEATH_KICK)
-        self.camera.render_offset = DEATH_KICK[kick] if kick < len(DEATH_KICK) else (0, 0)
+        kicks = TRAP_KICKS.get(room.death_impact, DEATH_KICK)
+        kick = int(death * 32) if death is not None else len(kicks)
+        self.camera.render_offset = kicks[kick] if kick < len(kicks) else (0, 0)
         if self.intro is not None and 0 <= (impact := self.intro - WALL_IMPACT_TIME) < 0.16:
             self.camera.render_offset = (0, round(4 * sin(impact * 69) * (1 - impact / 0.16)))
 
         def rect(x, y, w, h, color, filled=True):
             backend.rectangle(self.camera.screen_rect(x, y, w, h), color, filled)
 
-        def sprite(path, source, x, y, width, height, flip=False, angle=0.0):
-            backend.image(ASSETS / path, source, self.camera.screen_rect(x, y, width, height), flip, angle)
+        def sprite(path, source, x, y, width, height, flip=False, angle=0.0, *, alpha=255):
+            destination = self.camera.screen_rect(x, y, width, height)
+            if alpha == 255:
+                backend.image(ASSETS / path, source, destination, flip, angle)
+            else:
+                backend.image(ASSETS / path, source, destination, flip, angle, alpha=alpha)
 
         def ledge(path, platform, tile_height):
             for offset in range(0, round(platform.width), 16):
                 width = min(16, round(platform.width) - offset)
                 sprite(path, (0, 0, width, tile_height), platform.x + offset, platform.y,
                        width, platform.height)
+
+        def spears(trap, height):
+            floor_y = trap.y + trap.height
+            if height:
+                rows = max(1, round(20 * height / trap.height))
+                sprite("props/rust_spears.png", (24, 0, 24, rows),
+                       trap.x, floor_y - height, trap.width, height)
+            sprite("props/rust_spears.png", (0, 0, 24, 6), trap.x - 1, floor_y, trap.width + 2, 3)
 
         def draw_chamber():
             chamber = room.chamber
@@ -186,12 +204,20 @@ class LanternView:
         for trap in room.drop_traps:
             age = room.elapsed - room.drop_started.get(trap.name, room.elapsed)
             if block := room.trap_block(trap):
-                shake = round(sin(age * 92)) if age < room.DROP_WARNING else 0
-                sprite("props/dungeon_traps.png", (0, 0, 24, 16),
-                       block.x + shake, block.y, block.width, block.height)
-                if 0 < age < room.DROP_WARNING:
-                    sprite("props/dungeon_traps.png", (72, 0, 24, 16),
-                           block.x + 4, block.y + block.height + age * 23, 9, 6)
+                sprite("props/falling_boulder.png", (0, 0, 32, 28),
+                       block.x, block.y, block.width, block.height)
+            if 0 < age < room.DROP_WARNING:
+                sprite("props/dungeon_traps.png", (72, 0, 24, 16),
+                       trap.x + 4, trap.properties["floor"] - 24 + age * 64, 10, 6)
+        for trap in room.ram_traps:
+            block = room.ram_block(trap)
+            flip = trap.properties["distance"] > 0
+            sprite("props/side_ram.png", (0, 0, 20, 16), block.x, block.y, block.width, block.height, flip=flip)
+            sprite("props/side_ram.png", (20, 0, 20, 16), trap.x, trap.y, trap.width, trap.height)
+            age = room.elapsed - room.drop_started.get(trap.name, room.elapsed)
+            if 0 < age < room.RAM_WARNING:
+                edge = trap.x + trap.width if flip else trap.x - 6
+                sprite("props/dungeon_traps.png", (72, 0, 24, 16), edge, trap.y + 4, 6, 5)
         stone = "environments/story/stone.png" if story else "tiles/stone_ledge.png"
         for ground in room.ground:
             ledge(stone, ground, 16)
@@ -208,9 +234,6 @@ class LanternView:
                        slab.x, slab.y + 240 * fall * fall, slab.width, 9)
         for trap in room.drop_traps:
             floor_y = trap.properties["floor"]
-            pressed = trap.name in room.drop_started
-            sprite("props/dungeon_traps.png", (24, 0, 24, 5),
-                   trap.properties["triggerX"] - 5, floor_y - (1 if pressed else 2), 10, 2)
             since_impact = (room.elapsed - room.drop_started.get(trap.name, room.elapsed)
                             - room.DROP_WARNING - room.DROP_FALL)
             if 0 <= since_impact < 0.20:
@@ -219,6 +242,19 @@ class LanternView:
                 for x in (trap.x - 5 - spread, trap.x + trap.width - 2 + spread):
                     sprite("props/dungeon_traps.png", (72, 0, 24, 16),
                            x, floor_y - 5 - lift, 7, 5)
+            if 0 <= (crumbled := since_impact - room.DROP_HOLD) < 0.54:
+                fade = round(255 * (1 - crumbled / 0.54))
+                for index, (start, speed, lift) in enumerate(((0.10, -23, 14), (0.42, -7, 25),
+                                                              (0.62, 14, 20), (0.83, 29, 12))):
+                    x = trap.x + start * trap.width + speed * crumbled
+                    bounce = max(0, lift * crumbled - 50 * crumbled ** 2)
+                    if index < 2:
+                        source = (1, 7, 13, 14) if index == 0 else (15, 5, 15, 16)
+                        sprite("props/falling_boulder.png", source, x, floor_y - 10 - bounce,
+                               11, 10, angle=(index * 2 - 1) * crumbled * 4, alpha=fade)
+                    else:
+                        sprite("props/dungeon_traps.png", (72, 0, 24, 16),
+                               x, floor_y - 5 - bounce, 8, 5, flip=index == 2, alpha=fade)
         for plate in room.plates:
             pressed = plate.name in room.pressed_plates
             sprite("props/pressure_treadle.png", (3, 13, 26, 11),
@@ -226,17 +262,18 @@ class LanternView:
         if trap := room.spear_trap:
             floor_y = trap.y + trap.height
             plate_x = trap.properties["plateX"]
-            if height := round(room.spear_height):
-                rows = max(1, round(20 * height / trap.height))
-                sprite("props/rust_spears.png", (24, 0, 24, rows),
-                       trap.x, floor_y - height, trap.width, height)
-            sprite("props/rust_spears.png", (0, 0, 24, 6), trap.x - 1, floor_y, trap.width + 2, 3)
+            spears(trap, round(room.spear_height))
             pressed = room.spear_plate_pressed
             sprite("props/pressure_treadle.png", (3, 13, 26, 11),
                    plate_x - 5, floor_y - (1 if pressed else 3), 10, 4)
             if room.sibling_hop is not None and (age := room.elapsed - room.sibling_hop) < 0.13:
                 sprite("props/dungeon_traps.png", (72, 0, 24, 16),
                        trap.x - 2, floor_y - 4 - age * 32, 12, 4)
+        for trap in room.timed_spears:
+            spears(trap, room.timed_spear_height(trap))
+            if 0.24 <= (phase := room.spear_phase(trap)) < 0.42:
+                sprite("props/dungeon_traps.png", (72, 0, 24, 16),
+                       trap.x, trap.y + trap.height - 4 - (phase - 0.24) * 26, trap.width, 4)
         for part in room.data.sprites:
             if part.visual_role not in ("hoist_chain", "hoist_gears", "backdrop", 'rotating_frame', 'room_crank'):
                 backend.image(part.image, part.source,
@@ -320,6 +357,17 @@ class LanternView:
                    round(room.sibling_x) - 4, round(room.sibling_y) - 15 - bob, 8, 15,
                    flip=room.sibling_travel < 0 or (not room.sibling_travel and room.sibling_x > room.x),
                    angle=0.14 if room.sibling_hop is not None else 0.0)
+        if winch := room.escape_winch:
+            sprite("props/escape_winch.png", (0, 0, 22, 22), winch.x + 2, winch.y - 17, 15, 15,
+                   angle=-0.70 if room.exit_ready else 0)
+            lift_x = winch.properties["liftX"]
+            cabin_roof = room.escape_lift_y - 26
+            for y in range(20, cabin_roof + 2, 16):
+                links = min(16, cabin_roof + 2 - y)
+                sprite("props/hoist_anchor.png", (32, 0, 7, links), lift_x - 3, y, 7, links)
+            sprite("props/hoist_anchor.png", (0, 0, 32, 18), lift_x - 17, 7, 34, 18)
+            sprite("props/escape_winch.png", (22, 0, 24, 26),
+                   lift_x - 12, cabin_roof, 24, 29)
         lx, ly, radius = room.light
         left, top, width, height = self.camera.view
         visible_lights = (room.light, *(light for light in room.lights[1:] if
@@ -329,6 +377,10 @@ class LanternView:
             draw_combined_darkness(backend, self.camera, visible_lights)
         else:
             draw_darkness(backend, self.camera, lx, ly, radius)
+        if room.escape_winch and 0 < (progress := room.escape_signal) < 1:
+            spark_x = lx + (room.escape_winch.x - lx) * progress
+            spark_y = ly + (room.escape_winch.y - 12 - ly) * progress
+            sprite("props/light_orb.png", (0, 0, 7, 7), spark_x - 2, spark_y - 2, 5, 5)
         for i, (name, (beacon, _)) in enumerate(room.lamps.items()):
             if beacon.kind == "FixedLamp" or name in room.lit_beacons:
                 draw_beacon_fire(sprite, beacon.x, beacon.y - 9, room.elapsed + i * 0.16)
@@ -395,11 +447,12 @@ class LanternView:
             for offset in (0, 2, 4):
                 rect(sx, sy + offset, 3, 1, (255, 221, 170))
 
+        hint_x = room.escape_winch.properties["liftX"] if room.escape_winch else door.x + door.width / 2
+        hint_y = room.escape_winch.y if room.escape_winch else door.y + door.height
         if (locked and self.intro is None and death is None and room.respawn_elapsed is None
-                and abs(room.x - (door.x + door.width / 2)) <= 29
-                and abs(room.y - (door.y + door.height)) <= 23
+                and abs(room.x - hint_x) <= 29 and abs(room.y - hint_y) <= 23
                 and (hint := exit_hint(room))):
-            x, y, _, _ = self.camera.screen_rect(door.x + door.width / 2, door.y, 0, 0)
+            x, y, _, _ = self.camera.screen_rect(hint_x, hint_y - 24, 0, 0)
             panel_width = 432
             margin = panel_width // 2 + 12
             x = max(margin, min(self.camera.width - margin, x))

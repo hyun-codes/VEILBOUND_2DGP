@@ -242,7 +242,27 @@
           "type": "Ground",
           "x": 640,
           "y": 144,
-          "width": 336,
+          "width": 83,
+          "height": 12,
+          "properties": []
+        },
+        {
+          "id": 40,
+          "name": "Fractured stone",
+          "type": "BrittleLedge",
+          "x": 723,
+          "y": 144,
+          "width": 17,
+          "height": 5,
+          "properties": []
+        },
+        {
+          "id": 41,
+          "name": "Stone floor",
+          "type": "Ground",
+          "x": 740,
+          "y": 144,
+          "width": 236,
           "height": 12,
           "properties": []
         }
@@ -590,12 +610,86 @@
               "value": true
             }
           ]
+        },
+        {
+          "id": 36,
+          "name": "Cradle return wall",
+          "type": "RamTrap",
+          "x": 450,
+          "y": 171,
+          "width": 18,
+          "height": 14,
+          "properties": [
+            {
+              "name": "distance",
+              "type": "int",
+              "value": -33
+            },
+            {
+              "name": "releaseSocket",
+              "type": "string",
+              "value": "Transfer cradle"
+            }
+          ]
+        },
+        {
+          "id": 37,
+          "name": "Vault latch canopy",
+          "type": "DropTrap",
+          "x": 457,
+          "y": 50,
+          "width": 33,
+          "height": 29,
+          "properties": [
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 90
+            },
+            {
+              "name": "triggerX",
+              "type": "int",
+              "value": 488
+            }
+          ]
+        },
+        {
+          "id": 38,
+          "name": "First comb at the exit",
+          "type": "TimedSpears",
+          "x": 668,
+          "y": 123,
+          "width": 17,
+          "height": 21,
+          "properties": [
+            {
+              "name": "offset",
+              "type": "float",
+              "value": 0.3
+            }
+          ]
+        },
+        {
+          "id": 39,
+          "name": "Second comb at the exit",
+          "type": "TimedSpears",
+          "x": 697,
+          "y": 122,
+          "width": 16,
+          "height": 22,
+          "properties": [
+            {
+              "name": "offset",
+              "type": "float",
+              "value": 1.15
+            }
+          ]
         }
       ]
     }
   ],
   "nextlayerid": 7,
-  "nextobjectid": 36,
+  "nextobjectid": 42,
   "properties": [
     {
       "name": "title",

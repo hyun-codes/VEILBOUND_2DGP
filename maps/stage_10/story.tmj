@@ -143,7 +143,37 @@
           "type": "Ground",
           "x": 417,
           "y": 144,
-          "width": 303,
+          "width": 90,
+          "height": 12,
+          "properties": []
+        },
+        {
+          "id": 21,
+          "name": "Outside coping",
+          "type": "Ground",
+          "x": 544,
+          "y": 61,
+          "width": 176,
+          "height": 12,
+          "properties": []
+        },
+        {
+          "name": "Last broken sill",
+          "type": "BrittleLedge",
+          "id": 23,
+          "x": 507,
+          "y": 144,
+          "width": 11,
+          "height": 5,
+          "properties": []
+        },
+        {
+          "name": "Lift approach",
+          "type": "Ground",
+          "id": 24,
+          "x": 518,
+          "y": 144,
+          "width": 202,
           "height": 12,
           "properties": []
         }
@@ -302,8 +332,8 @@
           "id": 16,
           "name": "Exit",
           "type": "Exit",
-          "x": 528,
-          "y": 120,
+          "x": 572,
+          "y": 37,
           "width": 10,
           "height": 24,
           "properties": [
@@ -318,12 +348,116 @@
               "value": true
             }
           ]
+        },
+        {
+          "id": 17,
+          "name": "Last antechamber stone",
+          "type": "DropTrap",
+          "x": 253,
+          "y": 104,
+          "width": 33,
+          "height": 29,
+          "properties": [
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 144
+            },
+            {
+              "name": "triggerX",
+              "type": "int",
+              "value": 229
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "name": "Last upper passage teeth",
+          "type": "TimedSpears",
+          "x": 438,
+          "y": 127,
+          "width": 17,
+          "height": 17,
+          "properties": [
+            {
+              "name": "offset",
+              "type": "float",
+              "value": 0.55
+            }
+          ]
+        },
+        {
+          "id": 19,
+          "name": "Sibling's lever",
+          "type": "EscapeWinch",
+          "x": 505,
+          "y": 144,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "liftX",
+              "type": "int",
+              "value": 529
+            }
+          ]
+        },
+        {
+          "id": 20,
+          "name": "Shaft daylight",
+          "type": "FixedLight",
+          "x": 554,
+          "y": 62,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "radius",
+              "type": "int",
+              "value": 68
+            }
+          ]
+        },
+        {
+          "name": "Last staggered teeth",
+          "type": "TimedSpears",
+          "id": 22,
+          "x": 474,
+          "y": 124,
+          "width": 16,
+          "height": 20,
+          "properties": [
+            {
+              "name": "offset",
+              "type": "float",
+              "value": 1.3
+            }
+          ]
+        },
+        {
+          "id": 25,
+          "name": "Light at the hoist beams",
+          "type": "FixedLight",
+          "x": 529,
+          "y": 20,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "radius",
+              "type": "int",
+              "value": 26
+            }
+          ]
         }
       ]
     }
   ],
   "nextlayerid": 6,
-  "nextobjectid": 17,
+  "nextobjectid": 26,
   "properties": [
     {
       "name": "title",

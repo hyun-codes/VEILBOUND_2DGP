@@ -38,15 +38,20 @@ class LanternRoom:
     CRUMBLE_DELAY = 0.18
     DROP_WARNING = 0.26
     DROP_FALL = 0.25
-    DROP_SINK = 0.21
+    DROP_HOLD = 0.38
     SIBLING_HOP_TIME = 0.42
     SPEAR_WARNING = 0.10
+    RAM_WARNING, RAM_TRAVEL, RAM_RETURN = 0.32, 0.25, 0.35
+    SPEAR_PERIOD = 1.8
+    ESCAPE_SIGNAL_TIME = 0.9
+    ESCAPE_RIDE_TIME = 2.2
 
     def __init__(self, data):
         self.data = data
         self.start = data.object_named("PlayerStart")
         self.exit = data.object_named("Exit")
         self.walk_through = data.properties.get("walkThrough") is True
+        self.escape_winch = next((o for o in data.objects if o.kind == "EscapeWinch"), None)
         siblings = tuple(obj for obj in data.objects if obj.kind == "Sibling")
         self.sibling = siblings[0] if siblings else None
         if len(siblings) > 1 or (self.exit.properties.get("waitSibling") and not self.sibling):
@@ -69,6 +74,8 @@ class LanternRoom:
         self.brittle_ledges = tuple(Solid(o.x, o.y, o.width, o.height)
                                     for o in data.objects if o.kind == "BrittleLedge")
         self.drop_traps = tuple(o for o in data.objects if o.kind == "DropTrap")
+        self.ram_traps = tuple(o for o in data.objects if o.kind == "RamTrap")
+        self.timed_spears = tuple(o for o in data.objects if o.kind == "TimedSpears")
         spears = tuple(o for o in data.objects if o.kind == "SpearTrap")
         if len(spears) > 1:
             raise MapFormatError("A room supports one sibling spear prank")
@@ -90,7 +97,8 @@ class LanternRoom:
         initial = [o for o in self.sockets if o.properties.get("initial") is True]
         if len(initial) != 1 or not self.ground or not (self.platforms or data.solids):
             raise MapFormatError("A lantern room needs ground, light platforms and exactly one starting socket")
-        for obj in (*self.terrain, *self.keys, *crates, *self.floods, *self.plates, *self.drop_traps, *spears,
+        for obj in (*self.terrain, *self.keys, *crates, *self.floods, *self.plates,
+                    *self.drop_traps, *self.ram_traps, *self.timed_spears, *spears,
                     *self.rotating_platforms, self.exit):
             if not (0 <= obj.x < obj.x + obj.width <= data.width
                     and 0 <= obj.y < obj.y + obj.height <= data.height
@@ -210,9 +218,10 @@ class LanternRoom:
                 raise MapFormatError("A beacon's beam must name a projector")
         self.fixed_lights += tuple((lamp.x, lamp.y - 8, radius)
                                    for lamp, radius in self.lamps.values() if lamp.kind == "FixedLamp")
-        trap_names = {trap.name for trap in self.drop_traps}
-        if "" in trap_names or len(trap_names) != len(self.drop_traps):
-            raise MapFormatError("Drop traps need unique names")
+        moving_traps = self.drop_traps + self.ram_traps
+        trap_names = {trap.name for trap in moving_traps}
+        if "" in trap_names or len(trap_names) != len(moving_traps):
+            raise MapFormatError("Moving traps need unique names")
         for trap in self.drop_traps:
             floor_y = trap.properties.get("floor")
             trigger_x = trap.properties.get("triggerX")
@@ -220,6 +229,24 @@ class LanternRoom:
                     or type(trigger_x) is not int or not 4 <= trigger_x <= data.width - 4
                     or not terrain.supported(trigger_x, floor_y, self.WIDTH)):
                 raise MapFormatError("A drop trap needs a supported floor trigger")
+        for trap in self.ram_traps:
+            distance = trap.properties.get("distance")
+            release = trap.properties.get("releaseSocket")
+            trigger = trap.properties.get("triggerX")
+            if (type(distance) is not int or not distance
+                    or not 0 <= trap.x + distance <= data.width - trap.width
+                    or (release is None) == (trigger is None)
+                    or (release is not None and (not isinstance(release, str) or
+                                                  not any(s.name == release for s in self.sockets)))
+                    or (release is None and (type(trigger) is not int or not 4 <= trigger <= data.width - 4
+                                             or not terrain.supported(trigger, trap.y + trap.height, self.WIDTH)))):
+                raise MapFormatError("A ram needs travel and a supported trigger or release socket")
+        for trap in self.timed_spears:
+            offset = trap.properties.get("offset", 0)
+            if (type(offset) not in (int, float) or not 0 <= offset < self.SPEAR_PERIOD
+                    or trap.width <= 2
+                    or not terrain.supported(trap.x + trap.width / 2, trap.y + trap.height, trap.width)):
+                raise MapFormatError("Timed spears need a supported floor and a valid phase offset")
         if self.sibling:
             point = self.sibling
             destination = point.properties.get("destination")
@@ -243,6 +270,14 @@ class LanternRoom:
                     or not terrain.supported(plate, floor_y, 10)
                     or not terrain.supported(trap.x + trap.width / 2, floor_y, trap.width)):
                 raise MapFormatError("A spear trap needs a supported plate on the sibling's path")
+        if winch := self.escape_winch:
+            lift_x = winch.properties.get("liftX")
+            if (not self.exit_socket or not self.sibling or not self.exit.properties.get("waitSibling")
+                    or winch.x != self.sibling.properties["destination"] or winch.y != self.sibling.y
+                    or type(lift_x) is not int or not winch.x < lift_x < self.exit.x
+                    or not self.exit.y + self.exit.height < winch.y
+                    or not terrain.supported(lift_x, winch.y, self.WIDTH)):
+                raise MapFormatError("The escape winch needs a sibling, socket, and supported lift below the exit")
         self.reset()
 
     def reset(self):
@@ -257,6 +292,7 @@ class LanternRoom:
         self.jump_released = False
         self.complete = False
         self.death_elapsed = None
+        self.death_impact = None
         self.respawn_elapsed = None
         self.socket = self.initial_socket
         self.collected = set()
@@ -265,6 +301,7 @@ class LanternRoom:
         self.drop_started = {}
         self.spear_height = self.spear_trap.height if self.spear_trap else 0
         self.sibling_hop = None
+        self.escape_signal_at = self.escape_elapsed = None
         self.elapsed = 0.0
         self.aim_indices = dict.fromkeys(self.aims, 0)
         self.turning = {}
@@ -376,6 +413,8 @@ class LanternRoom:
     @property
     def lights(self):
         bases = (self.light, self.rail.at(self.elapsed)) if self.rail else (self.light,)
+        if self.escape_elapsed is not None:
+            bases += ((self.escape_winch.properties["liftX"], self.escape_lift_y - 11, 27),)
         return bases + self.fixed_lights + self.projected_lights + tuple(
             (lamp.x, lamp.y - 8, radius)
             for name, (lamp, radius) in self.beacons.items() if name in self.lit_beacons)
@@ -432,18 +471,20 @@ class LanternRoom:
             bodies += (self.crate,)
         if self.story_door_closed:
             bodies += (self.exit,)
+        if self.escape_elapsed is not None:
+            bodies += (Solid(self.escape_winch.properties["liftX"] - 12, self.escape_lift_y, 24, 3),)
         return CollisionWorld(strip for body in bodies for strip in self.exposed(body))
 
     def trap_block(self, trap):
         age = self.elapsed - self.drop_started.get(trap.name, self.elapsed)
         if age < self.DROP_WARNING:
-            return trap
-        progress = (age - self.DROP_WARNING) / self.DROP_FALL
-        sink = max(0, age - self.DROP_WARNING - self.DROP_FALL) / self.DROP_SINK
-        if sink >= 1:
             return None
-        distance = trap.properties["floor"] - trap.height - trap.y
-        return replace(trap, y=trap.y + distance * min(1, progress) ** 2 + trap.height * sink)
+        progress = (age - self.DROP_WARNING) / self.DROP_FALL
+        if progress >= 1 + self.DROP_HOLD / self.DROP_FALL:
+            return None
+        ceiling = -trap.height - 6
+        distance = trap.properties["floor"] - trap.height - ceiling
+        return replace(trap, y=ceiling + distance * min(1, progress) ** 2)
 
     @property
     def spear_plate_pressed(self):
@@ -476,6 +517,23 @@ class LanternRoom:
     def hits_lit_trap(self, area):
         return self._touches(area) and any(self._touches(row) for row in self.exposed(area))
 
+    def ram_block(self, trap):
+        age = self.elapsed - self.drop_started.get(trap.name, self.elapsed) - self.RAM_WARNING
+        if age <= 0:
+            return trap
+        if age < self.RAM_TRAVEL:
+            reach = (age / self.RAM_TRAVEL) ** 2
+        else:
+            reach = max(0, 1 - (age - self.RAM_TRAVEL) / self.RAM_RETURN)
+        return replace(trap, x=trap.x + trap.properties["distance"] * reach)
+
+    def spear_phase(self, trap):
+        return (self.elapsed + trap.properties.get("offset", 0)) % self.SPEAR_PERIOD
+
+    def timed_spear_height(self, trap):
+        phase = self.spear_phase(trap)
+        return round(trap.height * max(0, min(1, (phase - 0.42) / 0.10, (1.14 - phase) / 0.18)))
+
     def update_traps(self, dt):
         if self.grounded:
             for ledge in self.brittle_ledges:
@@ -483,15 +541,30 @@ class LanternRoom:
                     self.cracked_at.setdefault(ledge, self.elapsed)
         for trap in self.drop_traps:
             if trap.name not in self.drop_started:
-                if not (self.grounded and self.y == trap.properties["floor"]
+                if not (abs(self.y - trap.properties["floor"]) <= 19
                         and abs(self.x - trap.properties["triggerX"]) <= 4):
                     continue
                 self.drop_started[trap.name] = self.elapsed
             if (self.elapsed - self.drop_started[trap.name] >= self.DROP_WARNING
                     and (block := self.trap_block(trap))
                     and self.hits_lit_trap(block)):
-                return True
-        return self.spear_trap is not None and self.update_spear_trap(dt)
+                return "boulder"
+        for trap in self.ram_traps:
+            if trap.name not in self.drop_started:
+                if (trap.properties.get("triggerX") is not None and self.grounded
+                        and self.y == trap.y + trap.height and abs(self.x - trap.properties["triggerX"]) <= 4):
+                    self.drop_started[trap.name] = self.elapsed
+            age = self.elapsed - self.drop_started.get(trap.name, self.elapsed)
+            if self.RAM_WARNING <= age < self.RAM_WARNING + self.RAM_TRAVEL + self.RAM_RETURN:
+                if self.hits_lit_trap(self.ram_block(trap)):
+                    return "ram"
+        for trap in self.timed_spears:
+            if height := self.timed_spear_height(trap):
+                if self.hits_lit_trap(Solid(trap.x + 1, trap.y + trap.height - height, trap.width - 2, height)):
+                    return "spears"
+        if self.spear_trap and self.update_spear_trap(dt):
+            return "spears"
+        return None
 
     def move_crate(self, dt, direction, jumping):
         crate = self.crate
@@ -532,7 +605,20 @@ class LanternRoom:
                 and (self.exit_socket is None or self.socket is self.exit_socket)
                 and (not self.exit.properties.get("waitSibling") or
                      self.sibling_x == self.sibling.properties["destination"])
+                and (self.escape_winch is None or self.escape_signal >= 1)
                 and all(self.receiver_lit(receiver) for receiver in self.receivers))
+
+    @property
+    def escape_signal(self):
+        if self.escape_signal_at is None or self.socket is not self.exit_socket:
+            return 0
+        return min(1, (self.elapsed - self.escape_signal_at) / self.ESCAPE_SIGNAL_TIME)
+
+    @property
+    def escape_lift_y(self):
+        progress = (self.escape_elapsed or 0) / self.ESCAPE_RIDE_TIME
+        distance = self.escape_winch.y - self.exit.y - self.exit.height
+        return self.escape_winch.y - round(distance * progress * progress * (3 - 2 * progress))
 
     @property
     def story_door_closed(self):
@@ -601,7 +687,13 @@ class LanternRoom:
             else:
                 self.socket = None
         else:
+            if target is self.socket:
+                for trap in self.ram_traps:
+                    if trap.properties.get("releaseSocket") == target.name:
+                        self.drop_started.setdefault(trap.name, self.elapsed)
             self.socket = None if self.socket else target
+            if self.escape_winch and self.socket is self.exit_socket:
+                self.escape_signal_at = self.elapsed
 
     def start_jump(self, held):
         self.vy = -self.JUMP_SPEED
@@ -641,6 +733,11 @@ class LanternRoom:
 
     def step(self, dt, direction, jump=False, interact=False, *, jump_held=True):
         if self.complete:
+            return
+        if self.escape_elapsed is not None and self.escape_elapsed < self.ESCAPE_RIDE_TIME:
+            self.elapsed += dt
+            self.escape_elapsed = min(self.ESCAPE_RIDE_TIME, self.escape_elapsed + dt)
+            self.y = self.escape_lift_y
             return
         if self.death_elapsed is not None:
             self.death_elapsed += dt
@@ -734,18 +831,29 @@ class LanternRoom:
             self.start_jump(jump_held)
             landed = False
         self.walk_time = self.walk_time + dt if landed and self.x != previous_x else 0.0
-        if self.update_traps(dt) or (not landed and self.y >= self.data.height) or any(
+        impact = self.update_traps(dt)
+        if impact or (not landed and self.y >= self.data.height) or any(
                 flood.x <= self.x < flood.x + flood.width
                 and flood.y + flood.height - self.water_depth(flood) < self.y < flood.y + flood.height
                 for flood in self.floods):
             self.y = min(self.y, self.data.height - 1)
             self.death_elapsed = 0.0
+            self.death_impact = impact
             self.update_pressure_plates()
             return
         for index, key in enumerate(self.keys):
             if index not in self.collected and any(self._touches(part) for part in self.exposed(key)):
                 self.collected.add(index)
         self.move_sibling(dt, collision)
+        if self.escape_winch:
+            lift_x = self.escape_winch.properties["liftX"]
+            if landed and self.y == self.escape_winch.y and self.escape_elapsed == self.ESCAPE_RIDE_TIME:
+                self.escape_elapsed = None
+            if self.escape_elapsed is None and self.exit_ready:
+                if landed and self.y == self.escape_winch.y and abs(self.x - lift_x) <= 3:
+                    self.x, self.vy, self.walk_time, self.escape_elapsed = lift_x, 0, 0, 0
+            if self.escape_elapsed is None:
+                return
         if self.walk_through and self.exit.properties.get("carry"):
             crossed = self.x >= self.exit.x and self.y <= self.exit.y + self.exit.height
         elif self.walk_through:

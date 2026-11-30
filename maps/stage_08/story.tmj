@@ -222,7 +222,27 @@
           "type": "Ground",
           "x": 608,
           "y": 144,
-          "width": 336,
+          "width": 80,
+          "height": 12,
+          "properties": []
+        },
+        {
+          "id": 28,
+          "name": "Fractured stone",
+          "type": "BrittleLedge",
+          "x": 688,
+          "y": 144,
+          "width": 17,
+          "height": 5,
+          "properties": []
+        },
+        {
+          "id": 29,
+          "name": "Stone floor",
+          "type": "Ground",
+          "x": 705,
+          "y": 144,
+          "width": 239,
           "height": 12,
           "properties": []
         }
@@ -423,12 +443,65 @@
               "value": true
             }
           ]
+        },
+        {
+          "id": 25,
+          "name": "Drain cradle catch",
+          "type": "RamTrap",
+          "x": 455,
+          "y": 184,
+          "width": 18,
+          "height": 14,
+          "properties": [
+            {
+              "name": "distance",
+              "type": "int",
+              "value": -42
+            },
+            {
+              "name": "releaseSocket",
+              "type": "string",
+              "value": "Drain foot"
+            }
+          ]
+        },
+        {
+          "id": 26,
+          "name": "First grate",
+          "type": "TimedSpears",
+          "x": 636,
+          "y": 125,
+          "width": 14,
+          "height": 19,
+          "properties": [
+            {
+              "name": "offset",
+              "type": "float",
+              "value": 0.18
+            }
+          ]
+        },
+        {
+          "id": 27,
+          "name": "Second grate",
+          "type": "TimedSpears",
+          "x": 664,
+          "y": 123,
+          "width": 17,
+          "height": 21,
+          "properties": [
+            {
+              "name": "offset",
+              "type": "float",
+              "value": 0.96
+            }
+          ]
         }
       ]
     }
   ],
   "nextlayerid": 7,
-  "nextobjectid": 25,
+  "nextobjectid": 30,
   "properties": [
     {
       "name": "title",
