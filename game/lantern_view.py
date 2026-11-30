@@ -5,7 +5,7 @@ from pathlib import Path
 
 from game.camera import Camera
 from game.lantern_room import light_span
-from game.opening import SURFACE_DURATION, WALL_IMPACT_TIME, draw_surface, draw_wall_impact
+from game.opening import OPENING_LEAD_IN, WALL_IMPACT_TIME, draw_fall_opening, draw_wall_impact
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -112,8 +112,8 @@ class LanternView:
 
     def draw(self, backend):
         if self.intro is not None and self.intro < 0:
-            draw_surface(backend, ASSETS, self.intro + SURFACE_DURATION,
-                         self.camera.width, self.camera.height)
+            draw_fall_opening(backend, ASSETS, self.intro + OPENING_LEAD_IN,
+                              self.camera.width, self.camera.height)
             return
         room = self.room
         death = room.death_elapsed

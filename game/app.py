@@ -7,7 +7,7 @@ from time import perf_counter, sleep
 from game.lantern_room import LanternRoom
 from game.lantern_view import ASSETS, LanternView
 from game.map_loader import MapFormatError, load_map
-from game.opening import SURFACE_DURATION
+from game.opening import OPENING_LEAD_IN
 from game.pico2d_backend import Pico2DBackend
 from game.timing import FixedStepper
 from game.title_screen import TitleScreen
@@ -152,7 +152,7 @@ def run(room, frames, screenshot, next_room=None):
                             view = LanternView(room, WIDTH, HEIGHT)
                             next_room = 2
                             title = None
-                            intro = view.intro = -SURFACE_DURATION
+                            intro = view.intro = -OPENING_LEAD_IN
                             skip_held = 0.0
                             elapsed = 0.0
                             break

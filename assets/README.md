@@ -4,6 +4,15 @@
 
 오프닝 배수로는 `environments/story/opening_surface.png`의 원본 석교 위에서 시작한다. 붕괴할 때는 다리의 가운데를 원본에서 잘라 떨어뜨리고, 그 자리에 ImageGen 기본 도구로 만든 `opening_gap.png`를 표시한다. 낙하물과 먼지는 같은 폴더의 `opening_wall.png`와 `opening_dust.png`를 사용하며, 먼지 이미지는 24×12 셀 세 칸이다.
 
+수직 배수로 낙하 배경은 같은 폴더의 `opening_shaft.png`다. ImageGen 기본 도구 원화를 266×432로 최근접 축소하고, 아래로 가속하는 카메라에 맞춰 그중 266×200 영역을 표시한다.
+
+<details>
+<summary>수직 배수로 배경 생성 프롬프트</summary>
+
+> One tall portrait pixel-art background plate for a 2D side-scrolling cinematic, an extremely deep vertical drainage shaft below a ruined stone bridge. Flat on side-on view like a vertical platformer cutaway, native game pixel-art resolution about 266 wide x 432 tall, hard-edged square handcrafted pixel clusters, no perspective vanishing point. Both sides show the old dark slate blue and charcoal wet masonry walls with irregular inward silhouettes, alternating horizontal seams, a few broken pipes, pale damp streaks, and worn metal ribs that will rapidly pass upward during a downward vertical scroll. Walls occupy only the outer 25 percent on both sides. The full central 50 percent stays a legible dark bluish fog void top to bottom so two small yellow and teal player characters can be drawn visibly against it. No floors, platforms, bridges, bars, beams, or objects crossing the center anywhere. Deep cool palette matching a rainy weathered stone bridge, subtly darker lower down, moderate brightness for clearly readable moving wall details. No people, no lettering, no border, no speed lines, no film grain, no extra layers, no white backdrop.
+
+</details>
+
 <details>
 <summary>오프닝 배수로와 붕괴 에셋 생성 프롬프트</summary>
 

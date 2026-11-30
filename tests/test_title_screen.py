@@ -5,6 +5,7 @@ from game import app
 from game.lantern_room import LanternRoom
 from game.lantern_view import LanternView
 from game.map_loader import load_map
+from game.opening import OPENING_LEAD_IN
 from game.pico2d_backend import InputEvent
 from game.title_screen import TitleScreen
 
@@ -57,8 +58,8 @@ class TitleScreenTest(unittest.TestCase):
             view.draw(backend)
             return [call.args for call in backend.image.call_args_list]
 
-        surface = artwork(-1.65)
-        collapse = artwork(-0.7)
+        surface = artwork(0.60 - OPENING_LEAD_IN)
+        collapse = artwork(1.55 - OPENING_LEAD_IN)
         self.assertTrue(any(args[0].name == "opening_surface.png" for args in surface))
         for name in ("raincoat_child.png", "sibling.png"):
             feet_before = next(args[2][1] for args in surface if args[0].name == name)
@@ -98,3 +99,23 @@ class TitleScreenTest(unittest.TestCase):
         self.assertEqual(len(sequence), 13)
         self.assertEqual(len(set(pose[1] for pose in sequence[:-1])), 12)
         self.assertEqual(sequence[-1], character_draw())
+
+    def test_shaft_background_moves_faster_as_both_children_keep_falling(self):
+        room = LanternRoom(load_map(app.STAGES[1]))
+        view = LanternView(room, 800, 600)
+        backend = Mock()
+        offsets = []
+        for elapsed in (-1.0, -0.7, -0.4):
+            view.intro = elapsed
+            backend.image.reset_mock()
+            view.draw(backend)
+            calls = [call.args for call in backend.image.call_args_list]
+            shafts = [source[1] for path, source, *_ in calls if path.name == "opening_shaft.png"]
+            self.assertEqual(len(shafts), 1)
+            offsets.append(shafts[0])
+            self.assertTrue(any(path.name == "raincoat_child.png" and source[0] == 126
+                                for path, source, *_ in calls))
+            self.assertTrue(any(path.name == "sibling.png" for path, *_ in calls))
+
+        self.assertGreater(offsets[1], offsets[0])
+        self.assertGreater(offsets[2] - offsets[1], offsets[1] - offsets[0])
