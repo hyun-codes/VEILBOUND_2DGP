@@ -126,7 +126,7 @@ class TitleScreenTest(unittest.TestCase):
             return [call.args for call in backend.image.call_args_list]
 
         surface = artwork(0.60 - OPENING_LEAD_IN)
-        collapse = artwork(1.55 - OPENING_LEAD_IN)
+        collapse = artwork(1.72 - OPENING_LEAD_IN)
         self.assertTrue(any(args[0].name == "opening_surface.png" for args in surface))
         for name in ("raincoat_child.png", "sibling.png"):
             feet_before = next(args[2][1] for args in surface if args[0].name == name)
@@ -136,14 +136,55 @@ class TitleScreenTest(unittest.TestCase):
         self.assertFalse(any(args[0].name == "opening_gap.png" for args in surface))
         self.assertTrue(any(args[0].name == "opening_gap.png" for args in collapse))
         pieces = [args for args in collapse if args[0].name == "opening_surface.png"]
-        self.assertEqual(len(pieces), 3)
-        self.assertTrue(all(args[2][1] < 350 for args in pieces[1:]))
+        self.assertGreaterEqual(len(pieces), 5)
+        self.assertTrue(any(args[2][1] < 340 for args in pieces[1:]))
         falling = [args[2] for args in artwork(0.48) if args[0].name == "opening_wall.png"]
         landed = [args[2] for args in artwork(0.70) if args[0].name == "opening_wall.png"]
         self.assertEqual(len(falling), 1)
         self.assertEqual(len(landed), 1)
         self.assertLess(landed[0][1], falling[0][1])
         self.assertTrue(any(args[0].name == "opening_dust.png" for args in artwork(0.70)))
+
+    def test_bridge_sags_from_center_out_and_children_lose_footing_separately(self):
+        room = LanternRoom(load_map(app.STAGES[1]))
+        view = LanternView(room, 800, 600)
+        backend = Mock()
+
+        def artwork(elapsed):
+            backend.image.reset_mock()
+            view.intro = elapsed - OPENING_LEAD_IN
+            view.draw(backend)
+            return backend.image.call_args_list
+
+        warning = artwork(0.88)
+        self.assertTrue(any(call.args[0].name == "opening_dust.png" for call in warning))
+        first_drop = artwork(1.25)
+        next_drop = artwork(1.44)
+        gaps = lambda calls: sum(call.args[0].name == "opening_gap.png" for call in calls)
+        self.assertLess(gaps(warning), gaps(first_drop))
+        self.assertLess(gaps(first_drop), gaps(next_drop))
+        coats = lambda calls: next(call.args for call in calls if call.args[0].name == "raincoat_child.png")
+        siblings = lambda calls: next(call.args for call in calls if call.args[0].name == "sibling.png")
+        self.assertEqual(coats(first_drop)[1][0], 126)
+        self.assertEqual(siblings(first_drop)[4], 0)
+        self.assertNotEqual(siblings(next_drop)[4], 0)
+
+    def test_camera_follows_the_fall_before_the_shaft_takes_over(self):
+        view = LanternView(LanternRoom(load_map(app.STAGES[1])), 800, 600)
+        backend = Mock()
+
+        def backgrounds(elapsed):
+            backend.image.reset_mock()
+            view.intro = elapsed - OPENING_LEAD_IN
+            view.draw(backend)
+            return {call.args[0].name: call for call in backend.image.call_args_list
+                    if call.args[1][2:] == (266, 200)}
+
+        surface = backgrounds(1.68)["opening_surface.png"]
+        self.assertGreater(surface.args[2][1], 0)
+        overlap = backgrounds(1.86)
+        self.assertIn("opening_surface.png", overlap)
+        self.assertTrue(0 < overlap["opening_shaft.png"].kwargs["alpha"] < 255)
 
     def test_wake_animation_plays_the_in_between_poses_and_settles_on_gameplay_idle(self):
         room = LanternRoom(load_map(app.STAGES[1]))
