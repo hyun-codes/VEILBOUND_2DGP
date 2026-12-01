@@ -340,6 +340,42 @@ class StoryCampaignTest(unittest.TestCase):
                 self.assertTrue(new.carrying_lantern)
                 self.assertTrue(new.collision().supported(new.x, new.y, new.WIDTH))
 
+    def test_shared_floor_texture_lines_up_on_each_side_of_a_stage_swap(self):
+        def texture_at(view, x):
+            backend = Mock()
+            view.draw(backend)
+            screen_x, y, _, _ = view.camera.screen_rect(x, 144, 1, 12)
+            return next(source[0] + (screen_x - destination[0]) // view.camera.scale
+                        for path, source, destination, *_ in
+                        (call.args for call in backend.image.call_args_list)
+                        if path.name == "stone.png" and destination[1] == y
+                        and destination[0] <= screen_x < destination[0] + destination[2])
+
+        for stage in range(1, 10):
+            with self.subTest(stage=stage):
+                old = LanternRoom(load_map(STAGES[stage]))
+                new = LanternRoom(load_map(STAGES[stage + 1]))
+                old.x, old.y = old.exit.x, 144
+                old_view = LanternView(old, 800, 600)
+                incoming = walk_into_room(old_view, new)
+                self.assertEqual(texture_at(old_view, old.exit.x + 11),
+                                 texture_at(incoming, new.start.x + 11))
+
+    def test_themed_floor_and_backdrop_use_partial_opacity_near_the_corridor(self):
+        for stage, theme in ((5, "shaft"), (7, "stairs"), (8, "sump")):
+            with self.subTest(stage=stage):
+                backend = Mock()
+                room = LanternRoom(load_map(STAGES[stage]))
+                view = LanternView(room, 800, 600)
+                view.draw(backend)
+                edge, *_ = view.camera.screen_rect(room.start.x + 48, 0, 1, 1)
+                for suffix in ("floor", "backdrop"):
+                    calls = [call for call in backend.image.call_args_list
+                             if call.args[0].name == f"{theme}_{suffix}.png"]
+                    self.assertTrue(any(call.kwargs.get("alpha", 255) < 255 for call in calls))
+                    self.assertTrue(any(call.kwargs.get("alpha", 255) == 255 for call in calls))
+                    self.assertTrue(all(call.args[2][0] >= edge for call in calls))
+
     def test_jump_over_a_threshold_preserves_motion(self):
         old = LanternRoom(load_map(STAGES[1]))
         new = LanternRoom(load_map(STAGES[2]))

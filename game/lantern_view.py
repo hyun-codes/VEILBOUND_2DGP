@@ -14,6 +14,9 @@ DARKNESS_MASK = ASSETS / "environments/stage_01/lantern_darkness.png"
 MASK_SIZE = 221
 CHAIN_FRAMES = 8
 CHAIN_FRAME_TRAVEL = 1.5
+CORRIDOR_FLOOR = 48
+FLOOR_BLEND = 32
+BACKDROP_BLEND = 24
 DEATH_KICK = ((4, -1), (-3, 1), (2, -1), (-1, 0))
 TRAP_KICKS = {
     "boulder": ((0, -8), (0, 4), (-2, -2), (1, 0)),
@@ -138,13 +141,34 @@ class LanternView:
             else:
                 backend.image(ASSETS / path, source, destination, flip, angle, alpha=alpha)
 
-        def ledge(path, platform, tile_height, material=None):
-            for offset in range(0, round(platform.width), 16):
-                width = min(16, round(platform.width) - offset)
-                x = platform.x + offset
-                local = material and room.start.x + 48 <= x < room.exit.x - 48
-                sprite(material if local else path, (0, 0, width, tile_height), x, platform.y,
-                       width, platform.height)
+        def ledge(path, platform, tile_height, material=None, corridor=False):
+            x, end = round(platform.x), round(platform.x + platform.width)
+            entry = room.start.x + CORRIDOR_FLOOR
+            leave = room.exit.x - CORRIDOR_FLOOR
+            while x < end:
+                anchor, stop = round(platform.x), end
+                if corridor:
+                    if x < entry:
+                        anchor, stop = round(room.start.x), min(stop, round(entry))
+                    elif x >= leave:
+                        anchor = round(room.exit.x)
+                    else:
+                        stop = min(stop, round(leave))
+                offset = (x - anchor) % 16
+                width = min(16 - offset, stop - x)
+                alpha = 0
+                if material and entry <= x < leave:
+                    edge = min(x - entry, leave - x)
+                    if edge < FLOOR_BLEND or leave - x - width < FLOOR_BLEND:
+                        width = min(4, width)
+                    edge = min(x + width / 2 - entry, leave - x - width / 2)
+                    alpha = round(255 * min(1, edge / FLOOR_BLEND))
+                source = (offset, 0, width, tile_height)
+                if alpha < 255:
+                    sprite(path, source, x, platform.y, width, platform.height)
+                if alpha:
+                    sprite(material, source, x, platform.y, width, platform.height, alpha=alpha)
+                x += width
 
         def spears(trap, height):
             floor_y = trap.y + trap.height
@@ -191,6 +215,25 @@ class LanternView:
             if part.visual_role == "backdrop":
                 backend.image(part.image, part.source,
                               self.camera.screen_rect(part.x, part.y, part.width, part.height))
+            elif part.visual_role == "blended_backdrop":
+                _, _, width, height = part.source
+                corridor = next((s for s in room.data.sprites if s.visual_role == "backdrop"
+                                 and s.x <= part.x < s.x + s.width), None)
+                if corridor:
+                    x = corridor.x + corridor.width
+                    extension = min(corridor.width, round(part.x + BACKDROP_BLEND - x))
+                    if extension > 0:
+                        sprite(corridor.image, (corridor.source[2] - extension, 0, extension, corridor.source[3]),
+                               x, corridor.y, extension, corridor.height, flip=True)
+                sprite(part.image, (BACKDROP_BLEND, 0, width - BACKDROP_BLEND, height),
+                       part.x + BACKDROP_BLEND, part.y, part.width - BACKDROP_BLEND, part.height)
+                for i in range(0, BACKDROP_BLEND, 3):
+                    alpha = round(255 * (1 - (i + 1.5) / BACKDROP_BLEND))
+                    left = BACKDROP_BLEND - i - 3
+                    sprite(part.image, (left, 0, 3, height),
+                           part.x + left, part.y, 3, part.height, alpha=alpha)
+                    sprite(part.image, (width - i - 3, 0, 3, height),
+                           part.x + part.width + i, part.y, 3, part.height, flip=True, alpha=alpha)
             elif part.visual_role in ("hoist_chain", "hoist_gears"):
                 sx, sy, sw, sh = part.source
                 distance = room.rail.distance_at(room.elapsed)
@@ -223,7 +266,7 @@ class LanternView:
         stone = "environments/story/stone.png" if story else "tiles/stone_ledge.png"
         floor_art = room.data.properties.get("floorArt")
         for ground in room.ground:
-            ledge(stone, ground, 16, floor_art)
+            ledge(stone, ground, 16, floor_art, corridor=story and ground.y == room.start.y)
         for p in room.platforms:
             ledge(stone if story else "tiles/lantern_ledge.png", p, 5, floor_art)
         for slab in room.brittle_ledges:
@@ -281,7 +324,8 @@ class LanternView:
                 sprite("props/dungeon_traps.png", (72, 0, 24, 16),
                        trap.x, trap.y + trap.height - 4 - (phase - 0.24) * 26, trap.width, 4)
         for part in room.data.sprites:
-            if part.visual_role not in ("hoist_chain", "hoist_gears", "backdrop", 'rotating_frame', 'room_crank'):
+            if part.visual_role not in ("hoist_chain", "hoist_gears", "backdrop", "blended_backdrop",
+                                        "rotating_frame", "room_crank"):
                 backend.image(part.image, part.source,
                               self.camera.screen_rect(part.x, part.y, part.width, part.height))
         for prop in room.props:

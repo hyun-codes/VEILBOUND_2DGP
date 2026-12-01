@@ -83,7 +83,7 @@
         {
           "name": "visualRole",
           "type": "string",
-          "value": "backdrop"
+          "value": "blended_backdrop"
         }
       ]
     },
