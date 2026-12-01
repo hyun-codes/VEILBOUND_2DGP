@@ -106,11 +106,27 @@ def exit_hint(room):
     if room.exit_socket and room.socket is not room.exit_socket:
         return "받침대가 비어 있다.", "구슬을 마지막 받침대에 놓자."
     if room.chain_winch and not room.chain_returned:
-        return "동생의 길이 어둠에 잠겼다.", "가운데 발판에서 위쪽 창에 구슬빛을 비추자."
+        return "동생의 길이 어둠에 잠겼다.", "가운데 발판 아래에서 동생에게 신호를 보내자."
     if room.exit.properties.get("waitSibling"):
         return "동생이 아직 건너는 중이다.", "빛을 남겨 두고 문턱에서 기다리자."
     if room.exit.properties.get("carry") and not room.carrying_lantern:
         return "구슬이 뒤에 남아 있다.", "구슬을 다시 품고 길을 나서자."
+    return None
+
+
+def chain_hint(room, target):
+    if room.chain_started is None:
+        return "구슬을 들고 동생 쪽으로 다가가자."
+    if not room.chain_latched:
+        return "돌턱이 위로 올라갈 때 가운데 발판으로 뛰자."
+    if not room.chain_returned:
+        if target is room.chain_reply:
+            return "E  동생에게 신호 보내기"
+        if room.y >= room.chain_reply.y - 4 and not room.carrying_lantern:
+            return "신호창에 비출 구슬을 가져오자."
+        return "가운데 발판 아래로 내려가 신호창을 찾자."
+    if room.y > room.chain_reply.y - 20 and room.x < room.chain_reply.x + 48:
+        return "사슬이 풀린다. 오른쪽 돌턱으로 올라가자!"
     return None
 
 
@@ -320,7 +336,10 @@ class LanternView:
                    angle=-0.5 if room.chain_started is not None else 0)
             reply = room.chain_reply
             sprite("props/lens_receiver.png", (9 if room.chain_returned else 0, 0, 9, 11),
-                   reply.x - 4, reply.y - 6, 9, 11)
+                   reply.x - 4, reply.y - 14, 9, 11)
+            beam_x, beam_y, _ = room.chain_beam
+            sprite("props/lens_receiver.png", (9 if room.chain_returned else 0, 0, 9, 11),
+                   beam_x - 4, beam_y - 14, 9, 11)
         for ground in room.ground:
             ledge(stone, ground, 16, floor_art, corridor=story and ground.y == room.start.y)
         for p in room.platforms:
@@ -518,7 +537,7 @@ class LanternView:
             sprite("props/chain_lamp.png", (0, 0, 15, 24), cx - 7, cy - 17, 15, 24)
             if room.chain_latched and not room.chain_returned:
                 pulse = round(140 + 80 * sin(room.elapsed * 5.5))
-                sprite("props/light_orb.png", (16, 2, 3, 3), reply.x - 1, reply.y - 1, 3, 3, alpha=pulse)
+                sprite("props/light_orb.png", (16, 2, 3, 3), reply.x - 1, reply.y - 11, 3, 3, alpha=pulse)
         elif room.rail:
             rx, ry, _ = room.lights[1]
             sprite("props/chain_carriage.png", (0, 0, 13, 13), round(rx) - 6, round(ry) - 6, 13, 13)
@@ -559,7 +578,8 @@ class LanternView:
         else:
             sprite("props/light_orb.png", (0, 0, 7, 7), round(lx) - 3, round(ly) - 3, 7, 7,
                    alpha=255 - shaft_alpha)
-        if self.intro is None and (target := room.interaction()):
+        target = room.interaction() if self.intro is None else None
+        if target:
             sx, sy = target.x - 2, target.y - 22
             if target.kind == 'RoomCrank':
                 sy = target.y - 64
@@ -583,6 +603,11 @@ class LanternView:
             backend.overlay((x - panel_width // 2, y, panel_width, 64), (11, 14, 21, 229))
             backend.text(HINT_FONT, 22, hint[0], x, y + 43, (235, 218, 183))
             backend.text(HINT_FONT, 18, hint[1], x, y + 19, (207, 211, 215))
+        elif chain and death is None and room.respawn_elapsed is None and (cue := chain_hint(room, target)):
+            width = min(480, self.camera.width - 48)
+            x = self.camera.width // 2
+            backend.overlay((x - width // 2, 30, width, 36), (11, 14, 21, 208))
+            backend.text(HINT_FONT, 19, cue, x, 48, (235, 218, 183))
 
         if self.intro is not None and self.intro < 0.55:
             backend.overlay((0, 0, self.camera.width, self.camera.height),

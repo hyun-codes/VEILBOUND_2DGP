@@ -22,7 +22,8 @@ ROUTES = {
         "w40 277 j302 w40 305 j278 w40 267 289 j325 w40 348 w40 365 j395 w40 413 j442 w36 458 w44 488"),
     8: ("110 j141 w40 148 j179 w40 201 j237 w40 216 w40 225 w40 e 272 j290 w50 223 e "
         "209 w55 290 j316 w40 j345 w40 j377 w40 390 j423 w40 431 j465 w75 469 w44 493 j523 w36"),
-    9: "148 167 w120 176 j208 w40 236 266 w35 313 w45 365 425",
+    9: ("148 167 w120 176 j208 w40 240 w28 218 e 235 j254 w35 j279 w35 "
+        "291 j330 w38 346 j381 w40 425"),
     10: ("37 w56 106 121 w40 139 w35 166 e 137 j118 w40 126 j146 w40 215 "
          "243 w44 279 w44 308 j337 w310 450 616"),
 }
@@ -231,13 +232,43 @@ class StoryCampaignTest(unittest.TestCase):
         room.x, room.y = landing.x + 8, landing.y
         room.step(dt, 0)
         self.assertTrue(room.chain_latched)
-        room.x, room.y = 460, 144
+        room.x, room.y = room.chain_reply.x, room.chain_reply.y
         room.step(dt, 0)
+        self.assertFalse(room.chain_returned)
+        self.assertIs(room.interaction(), room.chain_reply)
+        self.assertNotIn(room.chain_beam, room.lights)
+        counterweight, = room.drop_traps
+        self.assertNotIn(counterweight.name, room.drop_started)
+        room.step(dt, 0, interact=True)
         self.assertTrue(room.chain_returned)
+        self.assertIn(room.chain_beam, room.lights)
+        self.assertIn(counterweight.name, room.drop_started)
+        self.assertTrue(room.carrying_lantern)
         self.assertFalse(room.exit_ready)
         room.reset()
         self.assertIsNone(room.chain_started)
         self.assertFalse(room.chain_latched or room.chain_returned)
+
+    def test_stage_nine_weak_stone_falls_if_the_player_waits_on_it(self):
+        room = LanternRoom(load_map(STAGES[9]))
+        weak, = room.brittle_ledges
+        room.x, room.y, room.socket = weak.x + 6, weak.y, None
+        room.step(1 / 60, 0)
+        self.assertIn(weak, room.cracked_at)
+        for _ in range(18):
+            room.step(1 / 60, 0)
+        self.assertGreater(room.y, weak.y)
+
+    def test_stage_nine_signaling_and_waiting_in_the_recess_is_lethal(self):
+        room = LanternRoom(load_map(STAGES[9]))
+        room.x, room.y, room.socket = room.chain_reply.x, room.chain_reply.y, None
+        room.chain_started, room.chain_latched = 0.0, True
+        room.step(1 / 60, 0, interact=True)
+        for _ in range(45):
+            room.step(1 / 60, 0)
+            if room.death_elapsed is not None:
+                break
+        self.assertEqual(room.death_impact, "boulder")
 
     def test_stage_nine_rejoins_the_sibling_on_the_way_into_stage_ten(self):
         room = LanternRoom(load_map(STAGES[9]))

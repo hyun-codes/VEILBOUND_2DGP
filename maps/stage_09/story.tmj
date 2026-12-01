@@ -120,9 +120,9 @@
           "id": 3,
           "name": "Return corridor",
           "type": "Ground",
-          "x": 427,
+          "x": 515,
           "y": 144,
-          "width": 413,
+          "width": 325,
           "height": 12,
           "properties": []
         },
@@ -132,7 +132,47 @@
           "type": "LightPlatform",
           "x": 321,
           "y": 98,
-          "width": 178,
+          "width": 246,
+          "height": 5,
+          "properties": []
+        },
+        {
+          "id": 16,
+          "name": "Stone above the signal recess",
+          "type": "Ground",
+          "x": 452,
+          "y": 148,
+          "width": 26,
+          "height": 9,
+          "properties": []
+        },
+        {
+          "id": 17,
+          "name": "Fractured sill",
+          "type": "BrittleLedge",
+          "x": 478,
+          "y": 148,
+          "width": 24,
+          "height": 5,
+          "properties": []
+        },
+        {
+          "id": 19,
+          "name": "Signal recess",
+          "type": "Ground",
+          "x": 393,
+          "y": 184,
+          "width": 71,
+          "height": 10,
+          "properties": []
+        },
+        {
+          "id": 20,
+          "name": "Climb out of the recess",
+          "type": "LightPlatform",
+          "x": 436,
+          "y": 168,
+          "width": 19,
           "height": 5,
           "properties": []
         }
@@ -234,7 +274,7 @@
             {
               "name": "dropX",
               "type": "int",
-              "value": 497
+              "value": 565
             }
           ]
         },
@@ -242,12 +282,18 @@
           "id": 9,
           "name": "Reply window",
           "type": "ChainReply",
-          "x": 465,
-          "y": 103,
+          "x": 410,
+          "y": 184,
           "width": 0,
           "height": 0,
           "point": true,
-          "properties": []
+          "properties": [
+            {
+              "name": "beam",
+              "type": "string",
+              "value": "High inspection shutter"
+            }
+          ]
         },
         {
           "id": 10,
@@ -309,8 +355,8 @@
           "id": 14,
           "name": "Far landing light",
           "type": "FixedLight",
-          "x": 544,
-          "y": 128,
+          "x": 553,
+          "y": 124,
           "width": 0,
           "height": 0,
           "point": true,
@@ -318,7 +364,7 @@
             {
               "name": "radius",
               "type": "int",
-              "value": 72
+              "value": 66
             }
           ]
         },
@@ -342,12 +388,88 @@
               "value": true
             }
           ]
+        },
+        {
+          "id": 18,
+          "name": "Rust teeth beneath the catwalk",
+          "type": "TimedSpears",
+          "x": 546,
+          "y": 128,
+          "width": 17,
+          "height": 16,
+          "properties": [
+            {
+              "name": "offset",
+              "type": "float",
+              "value": 0.47
+            }
+          ]
+        },
+        {
+          "id": 21,
+          "name": "High inspection shutter",
+          "type": "ChainBeam",
+          "x": 478,
+          "y": 98,
+          "width": 0,
+          "height": 0,
+          "properties": [
+            {
+              "name": "radius",
+              "type": "int",
+              "value": 27
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 22,
+          "name": "Light in the recess",
+          "type": "FixedLight",
+          "x": 407,
+          "y": 171,
+          "width": 0,
+          "height": 0,
+          "properties": [
+            {
+              "name": "radius",
+              "type": "int",
+              "value": 19
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 23,
+          "name": "Counterweight from the signal",
+          "type": "DropTrap",
+          "x": 396,
+          "y": 142,
+          "width": 31,
+          "height": 27,
+          "properties": [
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 184
+            },
+            {
+              "name": "triggerX",
+              "type": "int",
+              "value": 410
+            },
+            {
+              "name": "onChainReply",
+              "type": "bool",
+              "value": true
+            }
+          ]
         }
       ]
     }
   ],
   "nextlayerid": 7,
-  "nextobjectid": 16,
+  "nextobjectid": 24,
   "properties": [
     {
       "name": "title",

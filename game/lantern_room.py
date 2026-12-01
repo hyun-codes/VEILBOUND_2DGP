@@ -300,6 +300,8 @@ class LanternRoom:
             self.chain_gate_start = data.object_named(winch.properties.get("gate"))
             self.chain_landing = data.object_named(winch.properties.get("landing"))
             self.chain_reply = data.object_named(winch.properties.get("reply"))
+            beam = data.object_named(self.chain_reply.properties.get("beam"))
+            beam_radius = beam.properties.get("radius")
             waiting = winch.properties.get("waitingX")
             drop = winch.properties.get("dropX")
             trigger = winch.properties.get("triggerX")
@@ -311,6 +313,9 @@ class LanternRoom:
                     or not (0 <= gate.x < gate.x + gate.width <= data.width
                             and 0 <= gate.y < gate.y + gate.height <= data.height)
                     or self.chain_landing.kind != "LightPlatform" or self.chain_reply.kind != "ChainReply"
+                    or not terrain.supported(self.chain_reply.x, self.chain_reply.y, self.WIDTH)
+                    or beam.kind != "ChainBeam" or not (0 <= beam.x < data.width and 0 <= beam.y < data.height)
+                    or type(beam_radius) is not int or beam_radius <= 0
                     or type(waiting) is not int or not self.sibling.x < waiting < self.sibling.properties["destination"]
                     or not terrain.supported(waiting, self.sibling.y, 5)
                     or type(drop) is not int or not waiting < drop < self.sibling.properties["destination"]
@@ -318,6 +323,7 @@ class LanternRoom:
                     or type(trigger) is not int or not self.start.x < trigger < self.chain_landing.x):
                 raise MapFormatError("A chain winch needs two vertical rail points, a gate, a landing and a sibling route")
             self.chain_high = self.rail.pause + self.rail.legs[0][-1]
+            self.chain_beam = (beam.x, beam.y, beam_radius)
         self.reset()
 
     def reset(self):
@@ -459,6 +465,8 @@ class LanternRoom:
         bases = (self.light, self.rail.at(self.rail_elapsed)) if self.rail else (self.light,)
         if self.escape_elapsed is not None:
             bases += ((self.escape_winch.properties["liftX"], self.escape_lift_y - 11, 27),)
+        if self.chain_returned:
+            bases += (self.chain_beam,)
         return bases + self.fixed_lights + self.projected_lights + tuple(
             (lamp.x, lamp.y - 8, radius)
             for name, (lamp, radius) in self.beacons.items() if name in self.lit_beacons)
@@ -478,7 +486,7 @@ class LanternRoom:
         _, top = self.rail.points[1]
         _, y, _ = self.rail.at(self.rail_elapsed)
         rise = round(gate.properties["rise"] * (bottom - y) / (bottom - top))
-        return replace(gate, y=gate.y - rise)
+        return Solid(gate.x, gate.y - rise, gate.width, gate.height)
 
     @property
     def projected_lights(self):
@@ -614,8 +622,9 @@ class LanternRoom:
                     self.cracked_at.setdefault(ledge, self.elapsed)
         for trap in self.drop_traps:
             if trap.name not in self.drop_started:
-                if not (abs(self.y - trap.properties["floor"]) <= 19
-                        and abs(self.x - trap.properties["triggerX"]) <= 4):
+                if (trap.properties.get("onChainReply")
+                        or not (abs(self.y - trap.properties["floor"]) <= 19
+                                and abs(self.x - trap.properties["triggerX"]) <= 4)):
                     continue
                 self.drop_started[trap.name] = self.elapsed
             if (self.elapsed - self.drop_started[trap.name] >= self.DROP_WARNING
@@ -723,6 +732,8 @@ class LanternRoom:
         valves = tuple(v for v in self.valves if self.valve_links[v.name][0] is self.socket)
         candidates = self.cranks + self.projectors + switches + chutes + valves + tuple(
             o for o in sockets if not self.socket_locked(o))
+        if self.chain_winch and self.chain_latched and not self.chain_returned and self.carrying_lantern:
+            candidates += (self.chain_reply,)
         candidates = tuple(o for o in candidates if o.name not in
                            {plate.properties["projector"] for plate in self.plates})
         candidates += tuple(beacon for name, (beacon, _) in self.beacons.items()
@@ -749,6 +760,11 @@ class LanternRoom:
             self.rotation_input = 0
         elif target.kind == "Beacon":
             self.lit_beacons.add(target.name)
+        elif target.kind == "ChainReply":
+            self.chain_returned = True
+            for trap in self.drop_traps:
+                if trap.properties.get("onChainReply"):
+                    self.drop_started.setdefault(trap.name, self.elapsed)
         elif target.kind == "DrainValve":
             _, flood = self.valve_links[target.name]
             if flood != self.drained:
@@ -841,10 +857,6 @@ class LanternRoom:
         landing = self.chain_landing
         if self.grounded and self.y == landing.y and landing.x <= self.x < landing.x + landing.width:
             self.chain_latched = True
-        reply = self.chain_reply
-        if (self.chain_latched and self.grounded and self.carrying_lantern
-                and (lx - reply.x) ** 2 + (ly - reply.y) ** 2 <= radius ** 2):
-            self.chain_returned = True
 
     def step(self, dt, direction, jump=False, interact=False, *, jump_held=True):
         if self.complete:
