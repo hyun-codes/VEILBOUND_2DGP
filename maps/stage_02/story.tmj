@@ -253,7 +253,7 @@
             {
               "name": "radius",
               "type": "int",
-              "value": 28
+              "value": 26
             }
           ]
         },

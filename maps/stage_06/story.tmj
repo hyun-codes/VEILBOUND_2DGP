@@ -251,23 +251,6 @@
           ]
         },
         {
-          "id": 11,
-          "name": "Door recess",
-          "type": "Socket",
-          "x": 371,
-          "y": 106,
-          "width": 0,
-          "height": 0,
-          "point": true,
-          "properties": [
-            {
-              "name": "radius",
-              "type": "int",
-              "value": 51
-            }
-          ]
-        },
-        {
           "id": 12,
           "name": "Cold doorway",
           "type": "FixedLight",

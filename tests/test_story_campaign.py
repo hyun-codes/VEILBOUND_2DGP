@@ -14,15 +14,15 @@ ROUTES = {
     3: "30 w55 75 j113 w45 120 j145 w45 157 181 w45 196 j225 w45 216 234 j264 w45 305",
     4: "49 j81 w40 102 j133 w45 147 j178 w45 202 j238 w45 246 j275 w55 305",
     5: "172 e 186 w30 207 w40 247 w45 295 254 e 309 j337 w42 j363 w42 365 j387 w45 412 j446 w35",
-    6: ("66 j95 w35 111 j142 w40 146 j172 w40 173 e j197 w35 173 w35 e 212 w55 "
+    6: ("66 j95 w35 111 j142 w40 146 j172 w40 173 j197 w35 173 w35 212 w55 "
         "253 w50 264 282 284 j310 w40 312 j344 w40 385 408 w44 438"),
-    7: ("83 j108 w35 133 151 w45 163 e 174 e w50 214 w50 282 162 e 292 j313 w40 304 j273 "
+    7: ("83 j108 w35 133 151 w45 163 174 e w50 214 w50 282 162 292 j313 w40 304 j273 "
         "w40 277 j302 w40 305 j278 w40 267 289 j325 w40 348 w40 365 j395 w40 413 j442 w36 458 w44 488"),
     8: ("110 j141 w40 148 j179 w40 201 j237 w40 216 w40 225 w40 e 272 j290 w50 223 e "
         "209 w55 290 j316 w40 j345 w40 j377 w40 390 j423 w40 431 j465 w75 469 w44 493 j523 w36"),
     9: ("110 133 w40 158 w40 213 270 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 e w40 "
-        "313 j303 w40 313 w55 304 w50 337 213 e 195 w45 199 j171 w45 163 174 199 w45 "
-        "313 214 e 205 w59 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 365 w45 386 409 w35 "
+        "313 j303 w40 313 w55 304 w50 337 269 280 w60 213 195 w45 199 j171 w45 163 174 199 w45 "
+        "313 214 205 w59 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 365 w45 386 409 w35 "
         "419 j452 w40 473 w44 502 w44 526 j566 w35"),
     10: ("37 w56 106 121 w40 139 w35 166 e 137 j118 w40 126 j146 w40 215 "
          "243 w44 279 w44 308 j337 w176 382"),
@@ -116,6 +116,29 @@ class StoryCampaignTest(unittest.TestCase):
         room.reset()
         self.assertFalse(room.cracked_at)
 
+    def test_stage_two_dock_removes_the_pier_from_the_orbs_light(self):
+        room = LanternRoom(load_map(STAGES[2]))
+        socket = room.data.object_named("Recess")
+        room.x, room.y, room.socket = socket.x, socket.y, None
+        self.assertTrue(room.illuminated(socket.x, 140))
+        room.step(1 / 60, 0, interact=True)
+        self.assertIs(room.socket, socket)
+        self.assertFalse(room.illuminated(socket.x, 140))
+
+    def test_stage_five_chute_lights_the_intermediate_ledge_before_descending(self):
+        room = LanternRoom(load_map(STAGES[5]))
+        room.x, room.y, room.socket = 364, 144, None
+        self.assertFalse(room.illuminated(397, 186))
+        room.step(1 / 60, 0, interact=True)
+        for _ in range(60):
+            room.step(1 / 60, 0)
+        self.assertEqual(room.socket.name, "Catch basin")
+        self.assertTrue(room.illuminated(397, 186))
+
+    def test_stage_five_can_be_cleared_with_the_orb_in_hand(self):
+        room = LanternRoom(load_map(STAGES[5]))
+        self.replay(room, "e " + ROUTES[5].replace(" e ", " "))
+
     def test_boulder_starts_above_map_and_crushes_a_rushed_crossing(self):
         room = LanternRoom(load_map(STAGES[3]))
         trap, = room.drop_traps
@@ -166,6 +189,12 @@ class StoryCampaignTest(unittest.TestCase):
         self.assertEqual(room.drop_started, {})
         room.step(1 / 60, 0, interact=True)
         self.assertIn(trap.name, room.drop_started)
+        room.step(1 / 12, 0)
+        backend = Mock()
+        LanternView(room, 800, 600).draw(backend)
+        self.assertEqual(room.ram_block(trap), trap)
+        self.assertTrue(any(call.args[0].name == "dungeon_traps.png" and call.args[1] == (72, 0, 24, 16)
+                            for call in backend.image.call_args_list))
         for _ in range(65):
             room.step(1 / 60, 0)
             if room.death_elapsed is not None:
@@ -175,13 +204,37 @@ class StoryCampaignTest(unittest.TestCase):
 
     def test_stage_seven_projector_creates_the_lower_crossing(self):
         room = LanternRoom(load_map(STAGES[7]))
-        room.socket = room.data.object_named("Landing cradle")
-        room.x, room.y = 365, 182
-        self.assertFalse(room.collision().supported(428, 182, room.WIDTH))
+        room.x, room.y, room.socket = 365, 182, None
+        self.assertFalse(room.collision().supported(439, 182, room.WIDTH))
         room.step(1 / 60, 0, interact=True)
         for _ in range(45):
             room.step(1 / 60, 0)
-        self.assertTrue(room.collision().supported(428, 182, room.WIDTH))
+        self.assertTrue(room.collision().supported(439, 182, room.WIDTH))
+
+    def test_stage_nine_ram_arms_only_after_the_reservoir_key(self):
+        room = LanternRoom(load_map(STAGES[9]))
+        ram, = room.ram_traps
+        room.socket = None
+        room.x, room.y, room.grounded = ram.properties["triggerX"], 185, True
+        room.update_traps(1 / 60)
+        self.assertNotIn(ram.name, room.drop_started)
+        room.collected.add(next(i for i, key in enumerate(room.keys) if key.name == "Reservoir latch"))
+        room.update_traps(1 / 60)
+        self.assertIn(ram.name, room.drop_started)
+        self.assertEqual(room.ram_block(ram), ram)
+
+    def test_stage_ten_sibling_waits_for_the_light_to_reach_them(self):
+        room = LanternRoom(load_map(STAGES[10]))
+        socket = room.exit_socket
+        room.x, room.y, room.socket = socket.x, socket.y, None
+        room.step(1 / 60, 0, interact=True)
+        for _ in range(20):
+            room.step(1 / 60, 0)
+        self.assertEqual(room.sibling_x, room.sibling.x)
+        self.assertFalse(room.exit_ready)
+        for _ in range(55):
+            room.step(1 / 60, 0)
+        self.assertGreater(room.sibling_x, room.sibling.x)
 
     def test_stage_eight_dock_darkens_the_grille_and_recovery_opens_it(self):
         room = LanternRoom(load_map(STAGES[8]))

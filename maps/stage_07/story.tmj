@@ -271,23 +271,6 @@
           ]
         },
         {
-          "id": 17,
-          "name": "Landing cradle",
-          "type": "Socket",
-          "x": 355,
-          "y": 182,
-          "width": 0,
-          "height": 0,
-          "point": true,
-          "properties": [
-            {
-              "name": "radius",
-              "type": "int",
-              "value": 52
-            }
-          ]
-        },
-        {
           "id": 18,
           "name": "Paired gallery lens",
           "type": "Projector",

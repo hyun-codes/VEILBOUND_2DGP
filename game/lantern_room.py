@@ -235,13 +235,16 @@ class LanternRoom:
             distance = trap.properties.get("distance")
             release = trap.properties.get("releaseSocket")
             trigger = trap.properties.get("triggerX")
+            key_name = trap.properties.get("afterKey")
             if (type(distance) is not int or not distance
                     or not 0 <= trap.x + distance <= data.width - trap.width
                     or (release is None) == (trigger is None)
                     or (release is not None and (not isinstance(release, str) or
                                                   not any(s.name == release for s in self.sockets)))
                     or (release is None and (type(trigger) is not int or not 4 <= trigger <= data.width - 4
-                                             or not terrain.supported(trigger, trap.y + trap.height, self.WIDTH)))):
+                                             or not terrain.supported(trigger, trap.y + trap.height, self.WIDTH)))
+                    or (key_name is not None and (trigger is None or
+                                                 sum(key.name == key_name for key in self.keys) != 1))):
                 raise MapFormatError("A ram needs travel and a supported trigger or release socket")
         self.ram_grilles = {}
         for prop in self.props:
@@ -575,8 +578,11 @@ class LanternRoom:
                 return "boulder"
         for trap in self.ram_traps:
             if trap.name not in self.drop_started:
-                if (trap.properties.get("triggerX") is not None and self.grounded
-                        and self.y == trap.y + trap.height and abs(self.x - trap.properties["triggerX"]) <= 4):
+                trigger = trap.properties.get("triggerX")
+                key_name = trap.properties.get("afterKey")
+                if (trigger is not None and self.grounded and self.y == trap.y + trap.height
+                        and abs(self.x - trigger) <= 4
+                        and (key_name is None or any(self.keys[i].name == key_name for i in self.collected))):
                     self.drop_started[trap.name] = self.elapsed
             age = self.elapsed - self.drop_started.get(trap.name, self.elapsed)
             if self.RAM_WARNING <= age < self.RAM_WARNING + self.RAM_TRAVEL + self.RAM_RETURN:
@@ -740,6 +746,8 @@ class LanternRoom:
         socket = point.properties.get("socket")
         if self.x < point.properties.get("trigger", 0) or (socket and (
                 self.socket is None or self.socket.name != socket)):
+            return
+        if self.escape_winch and self.escape_signal < 1:
             return
         if (landing := point.properties.get("fallY")) and self.sibling_y < landing:
             if self.sibling_vy or not collision.supported(self.sibling_x, self.sibling_y, 5):

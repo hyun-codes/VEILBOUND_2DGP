@@ -278,10 +278,13 @@ class LanternView:
         for trap in room.ram_traps:
             block = room.ram_block(trap)
             flip = trap.properties["distance"] > 0
-            sprite("props/side_ram.png", (0, 0, 20, 16), block.x, block.y, block.width, block.height, flip=flip)
-            sprite("props/side_ram.png", (20, 0, 20, 16), trap.x, trap.y, trap.width, trap.height)
             age = room.elapsed - room.drop_started.get(trap.name, room.elapsed)
-            if 0 < age < room.RAM_WARNING:
+            warning = 0 < age < room.RAM_WARNING
+            tremor = int(age * 28) % 2 * (1 if flip else -1) if warning else 0
+            sprite("props/side_ram.png", (0, 0, 20, 16), block.x + tremor, block.y,
+                   block.width, block.height, flip=flip)
+            sprite("props/side_ram.png", (20, 0, 20, 16), trap.x, trap.y, trap.width, trap.height)
+            if warning:
                 edge = trap.x + trap.width if flip else trap.x - 6
                 sprite("props/dungeon_traps.png", (72, 0, 24, 16), edge, trap.y + 4, 6, 5)
         stone = "environments/story/stone.png" if story else "tiles/stone_ledge.png"
@@ -452,8 +455,8 @@ class LanternView:
         else:
             draw_darkness(backend, self.camera, lx, ly, radius)
         if room.escape_winch and 0 < (progress := room.escape_signal) < 1:
-            spark_x = lx + (room.escape_winch.x - lx) * progress
-            spark_y = ly + (room.escape_winch.y - 12 - ly) * progress
+            spark_x = lx + (room.sibling_x - lx) * progress
+            spark_y = ly + (room.sibling_y - 12 - ly) * progress
             sprite("props/light_orb.png", (0, 0, 7, 7), spark_x - 2, spark_y - 2, 5, 5)
         for i, (name, (beacon, _)) in enumerate(room.lamps.items()):
             if beacon.kind == "FixedLamp" or name in room.lit_beacons:

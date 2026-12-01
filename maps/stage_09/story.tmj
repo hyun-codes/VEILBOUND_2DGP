@@ -311,23 +311,6 @@
           ]
         },
         {
-          "id": 16,
-          "name": "Transfer cradle",
-          "type": "Socket",
-          "x": 405,
-          "y": 185,
-          "width": 0,
-          "height": 0,
-          "point": true,
-          "properties": [
-            {
-              "name": "radius",
-              "type": "int",
-              "value": 50
-            }
-          ]
-        },
-        {
           "id": 22,
           "name": "Upper lens",
           "type": "Projector",
@@ -514,7 +497,7 @@
         },
         {
           "id": 36,
-          "name": "Cradle return wall",
+          "name": "Reservoir return ram",
           "type": "RamTrap",
           "x": 450,
           "y": 171,
@@ -527,9 +510,14 @@
               "value": -33
             },
             {
-              "name": "releaseSocket",
+              "name": "triggerX",
+              "type": "int",
+              "value": 458
+            },
+            {
+              "name": "afterKey",
               "type": "string",
-              "value": "Transfer cradle"
+              "value": "Reservoir latch"
             }
           ]
         },
