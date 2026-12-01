@@ -7,7 +7,7 @@ from time import perf_counter, sleep
 from game.lantern_room import LanternRoom
 from game.lantern_view import ASSETS, LanternView
 from game.map_loader import MapFormatError, load_map
-from game.opening import OPENING_LEAD_IN, draw_escape_surface
+from game.opening import OPENING_LEAD_IN
 from game.pico2d_backend import Pico2DBackend
 from game.stage_select import SAVE_PATH, StageSelect, load_clears, save_clears
 from game.timing import FixedStepper
@@ -147,6 +147,7 @@ def run(room, frames, screenshot, next_room=None):
                 keys.clear()
         elif room.complete and room.data.properties.get("ending") is True:
             ending = 0.0
+            room.walk_time = 0.0
             skip_held = 0.0
             keys.discard("space")
 
@@ -253,8 +254,6 @@ def run(room, frames, screenshot, next_room=None):
                 if transition is not None:
                     draw_stage_transition(backend, transition)
                 if ending is not None:
-                    if room.escape_winch:
-                        draw_escape_surface(backend, ASSETS, ending, WIDTH, HEIGHT)
                     fade_elapsed = ending - (ESCAPE_ENDING - 1.2 if room.escape_winch else 0)
                     fraction = max(0, min(1, fade_elapsed / 1.2))
                     backend.overlay((0, 0, WIDTH, HEIGHT), (5, 8, 12, round(255 * fraction)))

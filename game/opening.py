@@ -37,15 +37,6 @@ def span_motion(span, elapsed):
     return drift * fall, drop, tilt * (0.16 * sag + fall)
 
 
-def draw_escape_surface(backend, assets, elapsed, width, height):
-    backend.image(assets / SURFACE_ART, (0, 0, 266, 200), (0, 0, width, height))
-    backend.image(assets / GAP_ART, (0, 0, 74, 52), (318, height - 339, 222, 156))
-    walking = max(0, min(1, (elapsed - 0.20) / 1.45))
-    frame = 1 + int(elapsed * 11) % 4 if 0 < walking < 1 else 0
-    backend.image(assets / "characters/player/raincoat_child.png", (frame * 21, 0, 21, 22),
-                  (round(565 + 88 * walking), height - 189, 63, 66))
-
-
 def draw_fall_opening(backend, assets, elapsed, width, height):
     backend.begin((11, 19, 25))
 

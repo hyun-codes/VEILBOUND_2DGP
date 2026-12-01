@@ -25,7 +25,7 @@ ROUTES = {
         "313 214 205 w59 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 365 w45 386 409 w35 "
         "419 j452 w40 473 w44 502 w44 526 j566 w35"),
     10: ("37 w56 106 121 w40 139 w35 166 e 137 j118 w40 126 j146 w40 215 "
-         "243 w44 279 w44 308 j337 w176 382"),
+         "243 w44 279 w44 308 j337 w176 450 616"),
 }
 
 
@@ -235,6 +235,23 @@ class StoryCampaignTest(unittest.TestCase):
         for _ in range(55):
             room.step(1 / 60, 0)
         self.assertGreater(room.sibling_x, room.sibling.x)
+
+    def test_stage_ten_walks_from_the_lift_to_the_surface_in_the_same_room(self):
+        room = LanternRoom(load_map(STAGES[10]))
+        surface, = (part for part in room.data.sprites if part.image.name == "service_exit.png")
+        self.assertLess(room.escape_winch.properties["liftX"], surface.x)
+        self.assertLess(surface.x + surface.width / 2, room.exit.x)
+        self.replay(room, "e " + ROUTES[10])
+        self.assertEqual(room.y, room.exit.y + room.exit.height)
+        self.assertIs(room.socket, room.exit_socket)
+        self.assertGreater(room.sibling_y, room.y)
+        view = LanternView(room, 800, 600)
+        view.camera.focus(room.x, room.y)
+        backend = Mock()
+        view.draw(backend)
+        images = {call.args[0].name for call in backend.image.call_args_list}
+        self.assertIn("service_exit.png", images)
+        self.assertNotIn("opening_surface.png", images)
 
     def test_stage_eight_dock_darkens_the_grille_and_recovery_opens_it(self):
         room = LanternRoom(load_map(STAGES[8]))

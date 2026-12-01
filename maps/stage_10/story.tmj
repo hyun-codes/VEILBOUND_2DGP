@@ -5,7 +5,7 @@
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "infinite": false,
-  "width": 90,
+  "width": 108,
   "height": 28,
   "tilewidth": 8,
   "tileheight": 8,
@@ -65,6 +65,25 @@
           "name": "visualRole",
           "type": "string",
           "value": "backdrop"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Hillside service exit",
+      "type": "imagelayer",
+      "x": 0,
+      "y": 0,
+      "offsetx": 544,
+      "offsety": -66,
+      "visible": true,
+      "opacity": 1,
+      "image": "../../assets/environments/story/service_exit.png",
+      "properties": [
+        {
+          "name": "visualRole",
+          "type": "string",
+          "value": "blended_backdrop"
         }
       ]
     },
@@ -149,11 +168,11 @@
         },
         {
           "id": 21,
-          "name": "Outside coping",
+          "name": "Service passage and outer path",
           "type": "Ground",
-          "x": 544,
+          "x": 541,
           "y": 61,
-          "width": 176,
+          "width": 323,
           "height": 12,
           "properties": []
         },
@@ -332,7 +351,7 @@
           "id": 16,
           "name": "Exit",
           "type": "Exit",
-          "x": 572,
+          "x": 806,
           "y": 37,
           "width": 10,
           "height": 24,
@@ -452,12 +471,46 @@
               "value": 26
             }
           ]
+        },
+        {
+          "id": 26,
+          "name": "Service passage daylight",
+          "type": "FixedLight",
+          "x": 630,
+          "y": 40,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "radius",
+              "type": "int",
+              "value": 55
+            }
+          ]
+        },
+        {
+          "id": 27,
+          "name": "Hillside daylight",
+          "type": "FixedLight",
+          "x": 774,
+          "y": 22,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": [
+            {
+              "name": "radius",
+              "type": "int",
+              "value": 126
+            }
+          ]
         }
       ]
     }
   ],
-  "nextlayerid": 6,
-  "nextobjectid": 26,
+  "nextlayerid": 7,
+  "nextobjectid": 28,
   "properties": [
     {
       "name": "title",
