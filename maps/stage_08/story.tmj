@@ -147,16 +147,6 @@
           "properties": []
         },
         {
-          "id": 8,
-          "name": "Ledge",
-          "type": "LightPlatform",
-          "x": 365,
-          "y": 176,
-          "width": 25,
-          "height": 5,
-          "properties": []
-        },
-        {
           "id": 9,
           "name": "Stone floor",
           "type": "Ground",

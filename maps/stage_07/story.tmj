@@ -107,16 +107,6 @@
           "properties": []
         },
         {
-          "id": 4,
-          "name": "Ledge",
-          "type": "LightPlatform",
-          "x": 297,
-          "y": 165,
-          "width": 35,
-          "height": 5,
-          "properties": []
-        },
-        {
           "id": 5,
           "name": "Stone floor",
           "type": "Ground",
@@ -124,16 +114,6 @@
           "y": 182,
           "width": 179,
           "height": 12,
-          "properties": []
-        },
-        {
-          "id": 6,
-          "name": "Ledge",
-          "type": "LightPlatform",
-          "x": 347,
-          "y": 151,
-          "width": 73,
-          "height": 5,
           "properties": []
         },
         {
@@ -163,36 +143,6 @@
           "x": 284,
           "y": 130,
           "width": 36,
-          "height": 5,
-          "properties": []
-        },
-        {
-          "id": 10,
-          "name": "Ledge",
-          "type": "LightPlatform",
-          "x": 307,
-          "y": 107,
-          "width": 31,
-          "height": 5,
-          "properties": []
-        },
-        {
-          "id": 11,
-          "name": "Ledge",
-          "type": "LightPlatform",
-          "x": 322,
-          "y": 83,
-          "width": 43,
-          "height": 5,
-          "properties": []
-        },
-        {
-          "id": 12,
-          "name": "Ledge",
-          "type": "LightPlatform",
-          "x": 364,
-          "y": 83,
-          "width": 73,
           "height": 5,
           "properties": []
         },

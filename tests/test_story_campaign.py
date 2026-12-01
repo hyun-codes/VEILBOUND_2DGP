@@ -30,6 +30,13 @@ ROUTES = {
 
 
 class StoryCampaignTest(unittest.TestCase):
+    def test_attic_jump_clears_the_overhead_pier(self):
+        room = LanternRoom(load_map(STAGES[3]))
+        room.x, room.y, room.socket = 312, 128, None
+        for tick in range(14):
+            room.step(1 / 60, 1, jump=tick == 0)
+        self.assertLess(room.y, 102)
+
     def test_player_can_hold_the_spear_plate_before_sibling_arrives(self):
         room = LanternRoom(load_map(STAGES[2]))
         self.assertGreater(room.spear_height, 0)
