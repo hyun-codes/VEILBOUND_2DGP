@@ -338,33 +338,39 @@ class StoryCampaignTest(unittest.TestCase):
         self.assertIn("service_exit.png", images)
         self.assertNotIn("opening_surface.png", images)
 
-    def test_stage_ten_lift_shows_the_shaft_between_both_landings(self):
+    def test_stage_ten_lift_and_shaft_share_the_camera_from_departure_to_arrival(self):
         room = LanternRoom(load_map(STAGES[10]))
         lift_x = room.escape_winch.properties["liftX"]
         room.x, room.y, room.escape_elapsed = lift_x, room.escape_winch.y, 0.0
         view = LanternView(room, 800, 600)
         self.assertGreater(room.y - (room.exit.y + room.exit.height), view.camera.view[3])
         backend = Mock()
+        shaft, = (part for part in room.data.sprites if part.image.name == "opening_shaft.png")
 
-        def shaft_rows():
+        def check_shot():
             backend.image.reset_mock()
             view.draw(backend)
-            return [call.args[1][1] for call in backend.image.call_args_list
-                    if call.args[0].name == "opening_shaft.png" and call.args[1][2:] == (266, 200)]
+            backdrop, = [call.args for call in backend.image.call_args_list
+                         if call.args[0].name == "opening_shaft.png"]
+            self.assertEqual(backdrop[1], shaft.source)
+            self.assertEqual(backdrop[2], view.camera.screen_rect(shaft.x, shaft.y, shaft.width, shaft.height))
+            cabin, = [call.args for call in backend.image.call_args_list
+                      if call.args[0].name == "escape_winch.png" and call.args[1][0] == 22]
+            self.assertEqual(cabin[2], view.camera.screen_rect(lift_x - 12, room.y - 26, 24, 29))
+            return backdrop[2][1]
 
-        self.assertEqual(shaft_rows(), [])
-        for _ in range(75):
+        starting_y = check_shot()
+        for _ in range(120):
             room.step(1 / 60, 1)
-        first, = shaft_rows()
-        for _ in range(55):
-            room.step(1 / 60, 1)
-        later, = shaft_rows()
-        self.assertLess(later, first)
+            view.follow_player(1, 1 / 60)
+        middle_y = check_shot()
         self.assertEqual(room.x, lift_x)
         while room.escape_elapsed < room.ESCAPE_RIDE_TIME:
             room.step(1 / 60, 1)
+            view.follow_player(1, 1 / 60)
         self.assertEqual(room.y, room.exit.y + room.exit.height)
-        self.assertEqual(shaft_rows(), [])
+        self.assertGreater(starting_y, middle_y)
+        self.assertGreater(middle_y, check_shot())
 
     def test_stage_ten_ending_walks_out_of_frame_even_with_left_held(self):
         room = LanternRoom(load_map(STAGES[10]))

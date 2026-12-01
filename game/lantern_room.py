@@ -1,7 +1,7 @@
 """Light determines the visible surfaces and the collision geometry."""
 
 from dataclasses import replace
-from math import ceil, floor, isfinite, sqrt
+from math import ceil, floor, isfinite, pi, sin, sqrt
 
 from game.collision import CollisionWorld, Solid
 from game.map_loader import MapFormatError, MapObject
@@ -469,7 +469,9 @@ class LanternRoom:
     def lights(self):
         bases = (self.light, self.rail.at(self.rail_elapsed)) if self.rail else (self.light,)
         if self.escape_elapsed is not None:
-            bases += ((self.escape_winch.properties["liftX"], self.escape_lift_y - 11, 27),)
+            progress = self.escape_elapsed / self.ESCAPE_RIDE_TIME
+            radius = 27 + 87 * sin(pi * progress) ** 2
+            bases += ((self.escape_winch.properties["liftX"], self.escape_lift_y - 11, radius),)
         if self.chain_returned:
             bases += (self.chain_beam,)
         return bases + self.fixed_lights + self.projected_lights + tuple(

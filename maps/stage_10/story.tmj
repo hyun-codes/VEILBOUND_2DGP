@@ -12,25 +12,6 @@
   "backgroundcolor": "#090c10",
   "layers": [
     {
-      "id": 8,
-      "name": "Vertical service shaft",
-      "type": "imagelayer",
-      "x": 0,
-      "y": 0,
-      "offsetx": 396,
-      "offsety": -8,
-      "visible": true,
-      "opacity": 1,
-      "image": "../../assets/environments/story/opening_shaft.png",
-      "properties": [
-        {
-          "name": "visualRole",
-          "type": "string",
-          "value": "backdrop"
-        }
-      ]
-    },
-    {
       "id": 1,
       "name": "gallery_3",
       "type": "imagelayer",
@@ -98,6 +79,25 @@
       "visible": true,
       "opacity": 1,
       "image": "../../assets/environments/story/gallery_3.png",
+      "properties": [
+        {
+          "name": "visualRole",
+          "type": "string",
+          "value": "backdrop"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Vertical service shaft",
+      "type": "imagelayer",
+      "x": 0,
+      "y": 0,
+      "offsetx": 396,
+      "offsety": -8,
+      "visible": true,
+      "opacity": 1,
+      "image": "../../assets/environments/story/opening_shaft.png",
       "properties": [
         {
           "name": "visualRole",

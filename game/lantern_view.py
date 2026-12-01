@@ -5,7 +5,7 @@ from pathlib import Path
 
 from game.camera import Camera
 from game.lantern_room import light_span
-from game.opening import OPENING_LEAD_IN, SHAFT_ART, WALL_IMPACT_TIME, draw_fall_opening, draw_wall_impact
+from game.opening import OPENING_LEAD_IN, WALL_IMPACT_TIME, draw_fall_opening, draw_wall_impact
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -227,14 +227,10 @@ class LanternView:
                        trap.x, floor_y - height, trap.width, height, alpha=alpha)
             sprite("props/rust_spears.png", (0, 0, 24, 6), trap.x - 1, floor_y, trap.width + 2, 3, alpha=alpha)
 
-        def draw_chain(x, start_y, end_y, alpha=255):
+        def draw_chain(x, start_y, end_y):
             for y in range(start_y, end_y, 16):
                 links = min(16, end_y - y)
-                sprite("props/hoist_anchor.png", (32, 0, 7, links), x - 3, y, 7, links, alpha=alpha)
-
-        def lift_cabin(x, roof_y, chain_top, alpha=255):
-            draw_chain(x, chain_top, roof_y + 2, alpha)
-            sprite("props/escape_winch.png", (22, 0, 24, 26), x - 12, roof_y, 24, 29, alpha=alpha)
+                sprite("props/hoist_anchor.png", (32, 0, 7, links), x - 3, y, 7, links)
 
         def draw_chamber():
             chamber = room.chamber
@@ -512,7 +508,8 @@ class LanternView:
             lift_x = winch.properties["liftX"]
             cabin_roof = room.escape_lift_y - 26
             sprite("props/hoist_anchor.png", (0, 0, 32, 18), lift_x - 17, 7, 34, 18)
-            lift_cabin(lift_x, cabin_roof, 20)
+            draw_chain(lift_x, 20, cabin_roof + 2)
+            sprite("props/escape_winch.png", (22, 0, 24, 26), lift_x - 12, cabin_roof, 24, 29)
         lx, ly, radius = room.light
         left, top, width, height = self.camera.view
         room_light = min(reveal, max(0, (room.exit.x - room.x) / 48)) if chain else reveal
@@ -563,17 +560,6 @@ class LanternView:
             rx, ry, _ = room.lights[1]
             sprite("props/chain_carriage.png", (0, 0, 13, 13), round(rx) - 6, round(ry) - 6, 13, 13)
 
-        shaft_alpha = 0
-        if winch and (ride := room.escape_elapsed):
-            remaining = room.ESCAPE_RIDE_TIME - ride
-            blend = max(0, min(1, (ride - 0.55) / 0.42, (remaining - 0.45) / 0.52))
-            shaft_alpha = round(255 * blend * blend * (3 - 2 * blend))
-            if shaft_alpha:
-                scroll = round(232 * remaining / room.ESCAPE_RIDE_TIME)
-                backend.image(ASSETS / SHAFT_ART, (0, scroll, 266, 200),
-                              (0, 0, self.camera.width, self.camera.height), alpha=shaft_alpha)
-                lift_cabin(lift_x, cabin_roof, floor(self.camera.y), shaft_alpha)
-
         x, y = round(room.x), round(room.y)
         if death is not None:
             frame = sum(death >= start for start in DEATH_FRAME_STARTS[1:])
@@ -597,8 +583,7 @@ class LanternView:
                 sprite("props/light_orb.png", (16, 2, 3, 3),
                        round(lx) - 1, round(ly) - 1, 3, 3)
         else:
-            sprite("props/light_orb.png", (0, 0, 7, 7), round(lx) - 3, round(ly) - 3, 7, 7,
-                   alpha=255 - shaft_alpha)
+            sprite("props/light_orb.png", (0, 0, 7, 7), round(lx) - 3, round(ly) - 3, 7, 7)
         target = room.interaction() if self.intro is None else None
         if target:
             sx, sy = target.x - 2, target.y - 22
