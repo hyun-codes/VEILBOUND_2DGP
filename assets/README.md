@@ -66,6 +66,8 @@ Stage 2의 발판은 `tiles/stage_02/`의 기계 부품 세 종류를 사용한�
 
 ImageGen 원화를 자르고 최근접 축소한 새 함정 그림은 `props/falling_boulder.png`(32×28)와 `props/side_ram.png`(20×16 두 칸)다. 후자는 수평 압착벽 본체와 벽에 남는 장착부다. 마지막 방의 `props/escape_winch.png`는 왼쪽 22×22 레버와 오른쪽 24×26 승강기다. `props/hoist_anchor.png`는 천장에 고정된 32×18 도르래와 반복해서 그리는 7×16 사슬이다. `environments/story/service_exit.png`(320×213)는 ImageGen으로 만든 지상 출구 전용 배경이다. 어두운 석조 정비 통로가 오른쪽 새벽 산비탈로 이어지고 수평 바닥 윗선을 10스테이지 상단 통로에 맞춘다.
 
+9번 방의 ImageGen 원화는 `environments/story/chain_well.png`(384×256)와 `props/chain_lamp.png`(15×24)로 사용한다. 배경은 중앙이 비어 있는 어두운 석조 수문이고, 등불은 기존 사슬 스프라이트를 윗고리에 연결한 투명 철제 등불이다.
+
 `ui/stage_previews.png`는 실제 방을 pico2d로 렌더링해 자른 120×84 사진 열 장이다. 각 방의 지형을 읽기 쉽도록 카드 촬영에서만 광원 반경을 넓혔다. `ui/stage_lock.png`는 ImageGen에서 만든 녹슨 사슬(80×12)과 황동 자물쇠(24×30)를 담는다. 해금 중에는 사슬을 나눠 회전시키고 자물쇠를 떨어뜨린다.
 
 Stage 2의 `environments/stage_02/hoist_chain.png`는 사슬 고리와 톱니를 두 줄로 나눠 각 131×75 프레임 여덟 개를 담는다. 고리는 운반대가 이동할 때 최대 2화면 픽셀 위아래로 움직이며, 톱니는 고정된 축에서 회전한다. `props/chain_carriage.png`는 사슬을 따라 움직이는 13×13 광원 운반대다.

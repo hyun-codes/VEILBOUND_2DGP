@@ -54,6 +54,7 @@ class LanternRoom:
         self.exit = data.object_named("Exit")
         self.walk_through = data.properties.get("walkThrough") is True
         self.escape_winch = next((o for o in data.objects if o.kind == "EscapeWinch"), None)
+        self.chain_winch = next((o for o in data.objects if o.kind == "ChainWinch"), None)
         siblings = tuple(obj for obj in data.objects if obj.kind == "Sibling")
         self.sibling = siblings[0] if siblings else None
         if len(siblings) > 1 or (self.exit.properties.get("waitSibling") and not self.sibling):
@@ -266,13 +267,14 @@ class LanternRoom:
         if self.sibling:
             point = self.sibling
             destination = point.properties.get("destination")
+            destination_y = self.start.y if self.chain_winch else point.y
             socket = point.properties.get("socket")
             landing = point.properties.get("fallY", point.y)
             trigger = point.properties.get("trigger", 0)
             if (type(trigger) not in (int, float) or not 0 <= trigger < data.width
                     or type(destination) not in (int, float) or not 0 <= destination < data.width
                     or not terrain.supported(point.x, point.y, 5)
-                    or not terrain.supported(destination, point.y, 5)
+                    or not terrain.supported(destination, destination_y, 5)
                     or type(landing) not in (int, float) or not point.y <= landing < data.height
                     or not terrain.supported(point.x, landing, 5)
                     or (socket and data.object_named(socket) not in self.sockets)):
@@ -294,6 +296,28 @@ class LanternRoom:
                     or not self.exit.y + self.exit.height < winch.y
                     or not terrain.supported(lift_x, winch.y, self.WIDTH)):
                 raise MapFormatError("The escape winch needs a sibling, socket, and supported lift below the exit")
+        if winch := self.chain_winch:
+            self.chain_gate_start = data.object_named(winch.properties.get("gate"))
+            self.chain_landing = data.object_named(winch.properties.get("landing"))
+            self.chain_reply = data.object_named(winch.properties.get("reply"))
+            waiting = winch.properties.get("waitingX")
+            drop = winch.properties.get("dropX")
+            trigger = winch.properties.get("triggerX")
+            gate = self.chain_gate_start
+            rise = gate.properties.get("rise")
+            if (not self.rail or len(points) != 2 or points[0].x != points[1].x or points[0].y <= points[1].y
+                    or not self.sibling or not self.exit.properties.get("waitSibling")
+                    or gate.kind != "ChainGate" or type(rise) is not int or not 0 < rise <= gate.y
+                    or not (0 <= gate.x < gate.x + gate.width <= data.width
+                            and 0 <= gate.y < gate.y + gate.height <= data.height)
+                    or self.chain_landing.kind != "LightPlatform" or self.chain_reply.kind != "ChainReply"
+                    or type(waiting) is not int or not self.sibling.x < waiting < self.sibling.properties["destination"]
+                    or not terrain.supported(waiting, self.sibling.y, 5)
+                    or type(drop) is not int or not waiting < drop < self.sibling.properties["destination"]
+                    or not self.sibling.y < self.start.y or not terrain.supported(drop, self.start.y, 5)
+                    or type(trigger) is not int or not self.start.x < trigger < self.chain_landing.x):
+                raise MapFormatError("A chain winch needs two vertical rail points, a gate, a landing and a sibling route")
+            self.chain_high = self.rail.pause + self.rail.legs[0][-1]
         self.reset()
 
     def reset(self):
@@ -320,6 +344,8 @@ class LanternRoom:
         self.spear_height = self.spear_trap.height if self.spear_trap else 0
         self.sibling_hop = None
         self.escape_signal_at = self.escape_elapsed = None
+        self.chain_started = None
+        self.chain_latched = self.chain_returned = False
         self.elapsed = 0.0
         self.aim_indices = dict.fromkeys(self.aims, 0)
         self.turning = {}
@@ -430,12 +456,29 @@ class LanternRoom:
 
     @property
     def lights(self):
-        bases = (self.light, self.rail.at(self.elapsed)) if self.rail else (self.light,)
+        bases = (self.light, self.rail.at(self.rail_elapsed)) if self.rail else (self.light,)
         if self.escape_elapsed is not None:
             bases += ((self.escape_winch.properties["liftX"], self.escape_lift_y - 11, 27),)
         return bases + self.fixed_lights + self.projected_lights + tuple(
             (lamp.x, lamp.y - 8, radius)
             for name, (lamp, radius) in self.beacons.items() if name in self.lit_beacons)
+
+    @property
+    def rail_elapsed(self):
+        if not self.chain_winch:
+            return self.elapsed
+        if self.chain_latched:
+            return self.chain_high
+        return 0.0 if self.chain_started is None else self.elapsed - self.chain_started
+
+    @property
+    def chain_gate(self):
+        gate = self.chain_gate_start
+        _, bottom = self.rail.points[0]
+        _, top = self.rail.points[1]
+        _, y, _ = self.rail.at(self.rail_elapsed)
+        rise = round(gate.properties["rise"] * (bottom - y) / (bottom - top))
+        return replace(gate, y=gate.y - rise)
 
     @property
     def projected_lights(self):
@@ -482,6 +525,8 @@ class LanternRoom:
 
     def collision(self, *, include_crate=True):
         bodies = self.terrain
+        if self.chain_winch:
+            bodies += (self.chain_gate,)
         if self.cracked_at:
             bodies = tuple(body for body in bodies if
                            self.elapsed - self.cracked_at.get(body, self.elapsed) < self.CRUMBLE_DELAY)
@@ -641,6 +686,7 @@ class LanternRoom:
                 and (not self.exit.properties.get("waitSibling") or
                      self.sibling_x == self.sibling.properties["destination"])
                 and (self.escape_winch is None or self.escape_signal >= 1)
+                and (self.chain_winch is None or self.chain_returned)
                 and all(self.receiver_lit(receiver) for receiver in self.receivers))
 
     @property
@@ -756,17 +802,49 @@ class LanternRoom:
                 self.sibling_y = min(landing, self.sibling_y + self.sibling_vy * dt)
             return
         destination = point.properties["destination"]
+        if self.chain_winch:
+            if self.chain_started is None:
+                return
+            if not self.chain_returned:
+                destination = self.chain_winch.properties["waitingX"]
         if (trap := self.spear_trap) and self.x <= trap.x + trap.width + self.WIDTH / 2:
             destination = trap.properties["plateX"]
         distance = destination - self.sibling_x
-        speed = 48 if socket else 30
+        speed = 48 if socket or self.chain_winch else 30
         dx = max(-speed * dt, min(distance, speed * dt))
         if not dx:
             return
-        x, _, side, _, _ = collision.move(self.sibling_x, point.y, 5, 11, dx, 0)
-        if not side and collision.supported(x, point.y, 5):
+        dropping = (self.chain_winch and self.chain_returned
+                    and self.sibling_x >= self.chain_winch.properties["dropX"])
+        if dropping and self.sibling_y < self.start.y:
+            self.sibling_vy += self.FALL_GRAVITY * dt
+            x, y, side, landed, _ = collision.move(self.sibling_x, self.sibling_y, 5, 11, dx, self.sibling_vy * dt)
+            self.sibling_x, self.sibling_y = x, y
+            self.sibling_travel = 0.0 if side else dx
+            if landed:
+                self.sibling_vy = 0.0
+            return
+        floor_y = self.sibling_y if dropping else point.y
+        x, _, side, _, _ = collision.move(self.sibling_x, floor_y, 5, 11, dx, 0)
+        if not side and collision.supported(x, floor_y, 5):
             self.sibling_x = x
             self.sibling_travel = dx
+
+    def update_chain_crossing(self):
+        lx, ly, radius = self.light
+        if self.chain_started is None:
+            winch = self.chain_winch
+            if (self.carrying_lantern and self.x >= winch.properties["triggerX"]
+                    and (lx - winch.x) ** 2 + (ly - winch.y) ** 2 <= radius ** 2):
+                self.chain_started = self.elapsed
+            return
+        landing = self.chain_landing
+        if self.grounded and self.y == landing.y and landing.x <= self.x < landing.x + landing.width:
+            self.chain_latched = True
+        reply = self.chain_reply
+        if (self.chain_latched and self.grounded and self.carrying_lantern
+                and (lx - reply.x) ** 2 + (ly - reply.y) ** 2 <= radius ** 2):
+            self.chain_returned = True
 
     def step(self, dt, direction, jump=False, interact=False, *, jump_held=True):
         if self.complete:
@@ -881,6 +959,8 @@ class LanternRoom:
         for index, key in enumerate(self.keys):
             if index not in self.collected and any(self._touches(part) for part in self.exposed(key)):
                 self.collected.add(index)
+        if self.chain_winch and not self.chain_returned:
+            self.update_chain_crossing()
         self.move_sibling(dt, collision)
         if self.escape_winch:
             lift_x = self.escape_winch.properties["liftX"]

@@ -105,6 +105,8 @@ def exit_hint(room):
         return "수광부에 빛이 닿지 않는다.", "투광기를 돌려 수광부를 비추자."
     if room.exit_socket and room.socket is not room.exit_socket:
         return "받침대가 비어 있다.", "구슬을 마지막 받침대에 놓자."
+    if room.chain_winch and not room.chain_returned:
+        return "동생의 길이 어둠에 잠겼다.", "가운데 발판에서 위쪽 창에 구슬빛을 비추자."
     if room.exit.properties.get("waitSibling"):
         return "동생이 아직 건너는 중이다.", "빛을 남겨 두고 문턱에서 기다리자."
     if room.exit.properties.get("carry") and not room.carrying_lantern:
@@ -207,10 +209,13 @@ class LanternView:
                        trap.x, floor_y - height, trap.width, height, alpha=alpha)
             sprite("props/rust_spears.png", (0, 0, 24, 6), trap.x - 1, floor_y, trap.width + 2, 3, alpha=alpha)
 
-        def lift_cabin(x, roof_y, chain_top, alpha=255):
-            for y in range(chain_top, roof_y + 2, 16):
-                links = min(16, roof_y + 2 - y)
+        def draw_chain(x, start_y, end_y, alpha=255):
+            for y in range(start_y, end_y, 16):
+                links = min(16, end_y - y)
                 sprite("props/hoist_anchor.png", (32, 0, 7, links), x - 3, y, 7, links, alpha=alpha)
+
+        def lift_cabin(x, roof_y, chain_top, alpha=255):
+            draw_chain(x, chain_top, roof_y + 2, alpha)
             sprite("props/escape_winch.png", (22, 0, 24, 26), x - 12, roof_y, 24, 29, alpha=alpha)
 
         def draw_chamber():
@@ -271,11 +276,11 @@ class LanternView:
                            part.x + part.width + i, part.y, 3, part.height, flip=True, alpha=alpha)
             elif part.visual_role in ("hoist_chain", "hoist_gears"):
                 sx, sy, sw, sh = part.source
-                distance = room.rail.distance_at(room.elapsed)
+                distance = room.rail.distance_at(room.rail_elapsed)
                 frame = int(distance / CHAIN_FRAME_TRAVEL) % CHAIN_FRAMES
                 x, y, w, h = self.camera.screen_rect(part.x, part.y, part.width, part.height)
                 if part.visual_role == "hoist_chain":
-                    recent = room.rail.distance_at(max(0.0, room.elapsed - 0.12))
+                    recent = room.rail.distance_at(max(0.0, room.rail_elapsed - 0.12))
                     tension = min(1.0, abs(distance - recent) / 2.5)
                     y += round(2 * sin(tau * distance / 21) * tension)
                 backend.image(part.image, (sx + frame * sw, sy, sw, sh), (x, y, w, h))
@@ -303,6 +308,19 @@ class LanternView:
                 sprite("props/dungeon_traps.png", (72, 0, 24, 16), edge, trap.y + 4, 6, 5)
         stone = "environments/story/stone.png" if story else "tiles/stone_ledge.png"
         floor_art = room.data.properties.get("floorArt")
+        if chain := room.chain_winch:
+            gate = room.chain_gate
+            draw_chain(round(gate.x + gate.width / 2), 14, round(gate.y) + 2)
+            ledge(stone, gate, 16)
+            chain_x, chain_y, _ = room.rail.at(room.rail_elapsed)
+            cx, cy = round(chain_x), round(chain_y)
+            draw_chain(cx, 14, cy - 16)
+            sprite("props/hoist_anchor.png", (0, 0, 32, 18), cx - 11, 6, 22, 12)
+            sprite("props/escape_winch.png", (0, 0, 22, 22), chain.x - 3, chain.y - 20, 13, 13,
+                   angle=-0.5 if room.chain_started is not None else 0)
+            reply = room.chain_reply
+            sprite("props/lens_receiver.png", (9 if room.chain_returned else 0, 0, 9, 11),
+                   reply.x - 4, reply.y - 6, 9, 11)
         for ground in room.ground:
             ledge(stone, ground, 16, floor_art, corridor=story and ground.y == room.start.y)
         for p in room.platforms:
@@ -457,9 +475,10 @@ class LanternView:
             lift_cabin(lift_x, cabin_roof, 20)
         lx, ly, radius = room.light
         left, top, width, height = self.camera.view
-        visible_lights = (room.light, *((x, y, r * reveal) for x, y, r in room.lights[1:]
-                          if reveal and left < x + r * reveal and x - r * reveal < left + width
-                          and top < y + r * reveal and y - r * reveal < top + height))
+        room_light = min(reveal, max(0, (room.exit.x - room.x) / 48)) if chain else reveal
+        visible_lights = (room.light, *((x, y, r * room_light) for x, y, r in room.lights[1:]
+                          if room_light and left < x + r * room_light and x - r * room_light < left + width
+                          and top < y + r * room_light and y - r * room_light < top + height))
         if len(visible_lights) > 1:
             draw_combined_darkness(backend, self.camera, visible_lights)
         else:
@@ -495,7 +514,12 @@ class LanternView:
             sprite("props/projector_stand.png", (0, 0, 15, 16), x - 7, y - 16, 15, 16)
             angle = atan2(y - 13 - target_y, target_x - x)
             sprite(head, (0, 0, 18, 12), x - 9, y - 19, 18, 12, angle=angle)
-        if room.rail:
+        if chain:
+            sprite("props/chain_lamp.png", (0, 0, 15, 24), cx - 7, cy - 17, 15, 24)
+            if room.chain_latched and not room.chain_returned:
+                pulse = round(140 + 80 * sin(room.elapsed * 5.5))
+                sprite("props/light_orb.png", (16, 2, 3, 3), reply.x - 1, reply.y - 1, 3, 3, alpha=pulse)
+        elif room.rail:
             rx, ry, _ = room.lights[1]
             sprite("props/chain_carriage.png", (0, 0, 13, 13), round(rx) - 6, round(ry) - 6, 13, 13)
 

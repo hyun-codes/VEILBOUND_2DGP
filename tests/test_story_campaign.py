@@ -22,10 +22,7 @@ ROUTES = {
         "w40 277 j302 w40 305 j278 w40 267 289 j325 w40 348 w40 365 j395 w40 413 j442 w36 458 w44 488"),
     8: ("110 j141 w40 148 j179 w40 201 j237 w40 216 w40 225 w40 e 272 j290 w50 223 e "
         "209 w55 290 j316 w40 j345 w40 j377 w40 390 j423 w40 431 j465 w75 469 w44 493 j523 w36"),
-    9: ("110 133 w40 158 w40 213 270 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 e w40 "
-        "313 j303 w40 313 w55 304 w50 337 269 280 w60 213 195 w45 199 j171 w45 163 174 199 w45 "
-        "313 214 205 w59 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 365 w45 386 409 w35 "
-        "419 j452 w40 473 w44 502 w44 526 j566 w35"),
+    9: "148 167 w120 176 j208 w40 236 266 w35 313 w45 365 425",
     10: ("37 w56 106 121 w40 139 w35 166 e 137 j118 w40 126 j146 w40 215 "
          "243 w44 279 w44 308 j337 w310 450 616"),
 }
@@ -213,17 +210,49 @@ class StoryCampaignTest(unittest.TestCase):
             room.step(1 / 60, 0)
         self.assertTrue(room.collision().supported(439, 182, room.WIDTH))
 
-    def test_stage_nine_ram_arms_only_after_the_reservoir_key(self):
+    def test_stage_nine_requires_both_signals_and_clears_the_gate_at_the_high_lamp(self):
         room = LanternRoom(load_map(STAGES[9]))
-        ram, = room.ram_traps
-        room.socket = None
-        room.x, room.y, room.grounded = ram.properties["triggerX"], 185, True
-        room.update_traps(1 / 60)
-        self.assertNotIn(ram.name, room.drop_started)
-        room.collected.add(next(i for i, key in enumerate(room.keys) if key.name == "Reservoir latch"))
-        room.update_traps(1 / 60)
-        self.assertIn(ram.name, room.drop_started)
-        self.assertEqual(room.ram_block(ram), ram)
+        dt = 1 / 60
+        self.assertIsNone(room.chain_started)
+        gate = room.chain_gate
+        self.assertTrue(room.collision().move(gate.x - 5, 144, room.WIDTH, room.HEIGHT, 9, 0)[2])
+        room.x, room.socket = 340, None
+        room.step(dt, 0)
+        self.assertIsNotNone(room.chain_started)
+        for _ in range(round(room.chain_high / dt) + 2):
+            room.step(dt, 0)
+        self.assertLess(room.chain_gate.y, gate.y)
+        self.assertFalse(room.collision().move(gate.x - 5, 144, room.WIDTH, room.HEIGHT, 9, 0)[2])
+        self.assertFalse(room.exit_ready)
+        room.x = 460
+        room.step(dt, 0)
+        self.assertFalse(room.chain_returned)
+        landing = room.chain_landing
+        room.x, room.y = landing.x + 8, landing.y
+        room.step(dt, 0)
+        self.assertTrue(room.chain_latched)
+        room.x, room.y = 460, 144
+        room.step(dt, 0)
+        self.assertTrue(room.chain_returned)
+        self.assertFalse(room.exit_ready)
+        room.reset()
+        self.assertIsNone(room.chain_started)
+        self.assertFalse(room.chain_latched or room.chain_returned)
+
+    def test_stage_nine_rejoins_the_sibling_on_the_way_into_stage_ten(self):
+        room = LanternRoom(load_map(STAGES[9]))
+        view = LanternView(room, 800, 600)
+        self.replay(room, "e " + ROUTES[9])
+        self.assertEqual(room.sibling_y, room.y)
+        self.assertEqual(room.sibling_x, room.sibling.properties["destination"])
+        self.assertLess(room.sibling_x, room.exit.x)
+        view.camera.focus(room.x, room.y)
+        next_room = LanternRoom(load_map(STAGES[10]))
+        incoming = walk_into_room(view, next_room)
+        self.assertEqual(view.camera.screen_rect(room.x, room.y, 1, 1),
+                         incoming.camera.screen_rect(next_room.x, next_room.y, 1, 1))
+        self.assertTrue(next_room.carrying_lantern)
+        self.replay(next_room, ROUTES[10])
 
     def test_stage_ten_sibling_waits_for_the_light_to_reach_them(self):
         room = LanternRoom(load_map(STAGES[10]))

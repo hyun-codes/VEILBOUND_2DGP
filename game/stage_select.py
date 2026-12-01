@@ -8,7 +8,7 @@ from game.title_screen import BACKGROUND, FONT, ASSETS
 
 STAGE_NAMES = ("THE WAKING ROOM", "THE LOW DOOR", "EMPTY LOFT", "BROKEN STAIRS",
                "THE DROP SHAFT", "OUTER GATE", "TWIN STAIRS", "SUNKEN WELL",
-               "FOLDED PASSAGE", "LAST THRESHOLD")
+               "CHAIN WELL", "LAST THRESHOLD")
 ART_SIZE = (120, 84)
 PREVIEWS = ASSETS / "ui/stage_previews.png"
 HARDWARE = ASSETS / "ui/stage_lock.png"
