@@ -5,7 +5,7 @@ from pathlib import Path
 
 from game.camera import Camera
 from game.lantern_room import light_span
-from game.opening import OPENING_LEAD_IN, WALL_IMPACT_TIME, draw_fall_opening, draw_wall_impact
+from game.opening import OPENING_LEAD_IN, SHAFT_ART, WALL_IMPACT_TIME, draw_fall_opening, draw_wall_impact
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -131,6 +131,14 @@ class LanternView:
         if room.walk_through:
             self.camera.focus(room.x, room.y)
 
+    def follow_player(self, direction, dt):
+        room, camera = self.room, self.camera
+        riding = room.escape_elapsed is not None and room.escape_elapsed < room.ESCAPE_RIDE_TIME
+        camera.follow(room.x, room.y, 0 if riding else direction, dt)
+        if riding:
+            target_y = room.y - camera.view[3] * 0.50
+            camera.set_position(camera.x, camera.y + (target_y - camera.y) * min(1, 7 * dt))
+
     def draw(self, backend):
         if self.intro is not None and self.intro < 0:
             draw_fall_opening(backend, ASSETS, self.intro + OPENING_LEAD_IN,
@@ -198,6 +206,12 @@ class LanternView:
                 sprite("props/rust_spears.png", (24, 0, 24, rows),
                        trap.x, floor_y - height, trap.width, height, alpha=alpha)
             sprite("props/rust_spears.png", (0, 0, 24, 6), trap.x - 1, floor_y, trap.width + 2, 3, alpha=alpha)
+
+        def lift_cabin(x, roof_y, chain_top, alpha=255):
+            for y in range(chain_top, roof_y + 2, 16):
+                links = min(16, roof_y + 2 - y)
+                sprite("props/hoist_anchor.png", (32, 0, 7, links), x - 3, y, 7, links, alpha=alpha)
+            sprite("props/escape_winch.png", (22, 0, 24, 26), x - 12, roof_y, 24, 29, alpha=alpha)
 
         def draw_chamber():
             chamber = room.chamber
@@ -439,12 +453,8 @@ class LanternView:
                    angle=-0.70 if room.exit_ready else 0)
             lift_x = winch.properties["liftX"]
             cabin_roof = room.escape_lift_y - 26
-            for y in range(20, cabin_roof + 2, 16):
-                links = min(16, cabin_roof + 2 - y)
-                sprite("props/hoist_anchor.png", (32, 0, 7, links), lift_x - 3, y, 7, links)
             sprite("props/hoist_anchor.png", (0, 0, 32, 18), lift_x - 17, 7, 34, 18)
-            sprite("props/escape_winch.png", (22, 0, 24, 26),
-                   lift_x - 12, cabin_roof, 24, 29)
+            lift_cabin(lift_x, cabin_roof, 20)
         lx, ly, radius = room.light
         left, top, width, height = self.camera.view
         visible_lights = (room.light, *((x, y, r * reveal) for x, y, r in room.lights[1:]
@@ -489,6 +499,17 @@ class LanternView:
             rx, ry, _ = room.lights[1]
             sprite("props/chain_carriage.png", (0, 0, 13, 13), round(rx) - 6, round(ry) - 6, 13, 13)
 
+        shaft_alpha = 0
+        if winch and (ride := room.escape_elapsed):
+            remaining = room.ESCAPE_RIDE_TIME - ride
+            blend = max(0, min(1, (ride - 0.55) / 0.42, (remaining - 0.45) / 0.52))
+            shaft_alpha = round(255 * blend * blend * (3 - 2 * blend))
+            if shaft_alpha:
+                scroll = round(232 * remaining / room.ESCAPE_RIDE_TIME)
+                backend.image(ASSETS / SHAFT_ART, (0, scroll, 266, 200),
+                              (0, 0, self.camera.width, self.camera.height), alpha=shaft_alpha)
+                lift_cabin(lift_x, cabin_roof, floor(self.camera.y), shaft_alpha)
+
         x, y = round(room.x), round(room.y)
         if death is not None:
             frame = sum(death >= start for start in DEATH_FRAME_STARTS[1:])
@@ -512,7 +533,8 @@ class LanternView:
                 sprite("props/light_orb.png", (16, 2, 3, 3),
                        round(lx) - 1, round(ly) - 1, 3, 3)
         else:
-            sprite("props/light_orb.png", (0, 0, 7, 7), round(lx) - 3, round(ly) - 3, 7, 7)
+            sprite("props/light_orb.png", (0, 0, 7, 7), round(lx) - 3, round(ly) - 3, 7, 7,
+                   alpha=255 - shaft_alpha)
         if self.intro is None and (target := room.interaction()):
             sx, sy = target.x - 2, target.y - 22
             if target.kind == 'RoomCrank':

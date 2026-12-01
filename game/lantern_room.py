@@ -45,7 +45,8 @@ class LanternRoom:
     SPEAR_PERIOD = 1.8
     SPEAR_EXTENDED_PHASE = 0.52
     ESCAPE_SIGNAL_TIME = 0.9
-    ESCAPE_RIDE_TIME = 2.2
+    ESCAPE_RIDE_TIME = 4.6
+    WALK_SPEED = 72.0
 
     def __init__(self, data):
         self.data = data
@@ -845,7 +846,7 @@ class LanternRoom:
         previous_x = self.x
         previous_y = self.y
         self.x, self.y, _, landed, ceiling = collision.move(
-            self.x, self.y, self.WIDTH, self.HEIGHT, direction * 72.0 * dt, self.vy * dt)
+            self.x, self.y, self.WIDTH, self.HEIGHT, direction * self.WALK_SPEED * dt, self.vy * dt)
         if ceiling:
             for offset in (-1, 1):
                 x, _, side, _, _ = collision.move(

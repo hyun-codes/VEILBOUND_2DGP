@@ -29,7 +29,8 @@ WIDTH, HEIGHT = 800, 600
 FADE_OUT = 0.28
 BLACKOUT = 0.14
 FADE_IN = 0.30
-ESCAPE_ENDING = 3.2
+ENDING_FADE_TIME = 1.2
+ESCAPE_WALK_MARGIN = 12
 
 
 def walk_into_room(view, next_room):
@@ -102,10 +103,18 @@ def run(room, frames, screenshot, next_room=None):
             view.intro = intro
             return
         if ending is not None:
-            ending += dt
             skip_held = skip_held + dt if "space" in keys else 0.0
-            if skip_held >= 0.7:
-                ending = max(ending, ESCAPE_ENDING if room.escape_winch else 1.2)
+            skip = skip_held >= 0.7
+            if room.escape_winch:
+                end_x = room.data.width + ESCAPE_WALK_MARGIN
+                if room.x < end_x:
+                    room.facing = 1
+                    room.x = end_x if skip else min(end_x, room.x + room.WALK_SPEED * dt)
+                    room.walk_time += dt
+                    if not skip:
+                        view.follow_player(1, dt)
+                        return
+            ending = ENDING_FADE_TIME if skip else min(ENDING_FADE_TIME, ending + dt)
             return
         if transition is not None:
             previous = transition
@@ -122,7 +131,7 @@ def run(room, frames, screenshot, next_room=None):
                   jump_held="space" in keys)
         pending.clear()
         if room.walk_through is True:
-            view.camera.follow(room.x, room.y, direction, dt)
+            view.follow_player(direction, dt)
         stage = room.data.properties.get("stage")
         if campaign and room.complete and stage == clears + 1:
             clears = stage
@@ -147,7 +156,6 @@ def run(room, frames, screenshot, next_room=None):
                 keys.clear()
         elif room.complete and room.data.properties.get("ending") is True:
             ending = 0.0
-            room.walk_time = 0.0
             skip_held = 0.0
             keys.discard("space")
 
@@ -216,8 +224,7 @@ def run(room, frames, screenshot, next_room=None):
                         keys.add("space")
                     continue
                 if ending is not None:
-                    ending_duration = ESCAPE_ENDING if room.escape_winch else 1.2
-                    if ending >= ending_duration and event.kind == "key_down" and event.key == "enter":
+                    if ending >= ENDING_FADE_TIME and event.kind == "key_down" and event.key == "enter":
                         title = TitleScreen()
                         ending = None
                         keys.clear()
@@ -254,8 +261,7 @@ def run(room, frames, screenshot, next_room=None):
                 if transition is not None:
                     draw_stage_transition(backend, transition)
                 if ending is not None:
-                    fade_elapsed = ending - (ESCAPE_ENDING - 1.2 if room.escape_winch else 0)
-                    fraction = max(0, min(1, fade_elapsed / 1.2))
+                    fraction = ending / ENDING_FADE_TIME
                     backend.overlay((0, 0, WIDTH, HEIGHT), (5, 8, 12, round(255 * fraction)))
                     if fraction == 1:
                         font = ASSETS / "ui/fonts/Cinzel.ttf"

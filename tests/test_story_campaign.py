@@ -1,10 +1,12 @@
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
+from game import app
 from game.app import STAGES, walk_into_room
 from game.lantern_room import LanternRoom
 from game.lantern_view import LanternView
 from game.map_loader import load_map
+from game.pico2d_backend import InputEvent
 
 
 ROUTES = {
@@ -25,7 +27,7 @@ ROUTES = {
         "313 214 205 w59 319 j340 w35 341 j365 w35 358 j334 w35 329 e w40 365 w45 386 409 w35 "
         "419 j452 w40 473 w44 502 w44 526 j566 w35"),
     10: ("37 w56 106 121 w40 139 w35 166 e 137 j118 w40 126 j146 w40 215 "
-         "243 w44 279 w44 308 j337 w176 450 616"),
+         "243 w44 279 w44 308 j337 w310 450 616"),
 }
 
 
@@ -253,6 +255,58 @@ class StoryCampaignTest(unittest.TestCase):
         self.assertIn("service_exit.png", images)
         self.assertNotIn("opening_surface.png", images)
 
+    def test_stage_ten_lift_shows_the_shaft_between_both_landings(self):
+        room = LanternRoom(load_map(STAGES[10]))
+        lift_x = room.escape_winch.properties["liftX"]
+        room.x, room.y, room.escape_elapsed = lift_x, room.escape_winch.y, 0.0
+        view = LanternView(room, 800, 600)
+        self.assertGreater(room.y - (room.exit.y + room.exit.height), view.camera.view[3])
+        backend = Mock()
+
+        def shaft_rows():
+            backend.image.reset_mock()
+            view.draw(backend)
+            return [call.args[1][1] for call in backend.image.call_args_list
+                    if call.args[0].name == "opening_shaft.png" and call.args[1][2:] == (266, 200)]
+
+        self.assertEqual(shaft_rows(), [])
+        for _ in range(75):
+            room.step(1 / 60, 1)
+        first, = shaft_rows()
+        for _ in range(55):
+            room.step(1 / 60, 1)
+        later, = shaft_rows()
+        self.assertLess(later, first)
+        self.assertEqual(room.x, lift_x)
+        while room.escape_elapsed < room.ESCAPE_RIDE_TIME:
+            room.step(1 / 60, 1)
+        self.assertEqual(room.y, room.exit.y + room.exit.height)
+        self.assertEqual(shaft_rows(), [])
+
+    def test_stage_ten_ending_walks_out_of_frame_even_with_left_held(self):
+        room = LanternRoom(load_map(STAGES[10]))
+        self.replay(room, "e " + ROUTES[10])
+        samples = []
+        backend, stepper = Mock(), Mock()
+        stepper.advance.side_effect = lambda _, step: step(1 / 60)
+        backend.poll_events.side_effect = lambda: [InputEvent("key_down", "a")] if len(samples) == 1 else []
+
+        def capture():
+            samples.append((room.x, room.walk_time, [call.args[1][3] for call in backend.overlay.call_args_list
+                                                    if call.args[0] == (0, 0, 800, 600)]))
+            backend.overlay.reset_mock()
+
+        backend.present.side_effect = capture
+        with patch.object(app, "Pico2DBackend", return_value=backend), patch.object(app, "sleep"), \
+                patch.object(app, "FixedStepper", return_value=stepper), patch.object(app, "LanternView"):
+            app.run(room, 150, None)
+
+        self.assertGreater(samples[10][0], samples[0][0])
+        self.assertGreater(samples[10][1], 0)
+        first_fade = next(x for x, _, overlays in samples if any(overlays))
+        self.assertGreaterEqual(first_fade - 10, room.data.width)
+        self.assertEqual(samples[-1][2], [255])
+
     def test_stage_eight_dock_darkens_the_grille_and_recovery_opens_it(self):
         room = LanternRoom(load_map(STAGES[8]))
         socket = room.data.object_named("Drain foot")
@@ -421,7 +475,7 @@ class StoryCampaignTest(unittest.TestCase):
         def texture_at(view, x):
             backend = Mock()
             view.draw(backend)
-            screen_x, y, _, _ = view.camera.screen_rect(x, 144, 1, 12)
+            screen_x, y, _, _ = view.camera.screen_rect(x, view.room.start.y, 1, 12)
             return next(source[0] + (screen_x - destination[0]) // view.camera.scale
                         for path, source, destination, *_ in
                         (call.args for call in backend.image.call_args_list)

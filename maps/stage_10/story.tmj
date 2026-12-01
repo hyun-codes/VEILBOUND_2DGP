@@ -6,11 +6,30 @@
   "renderorder": "right-down",
   "infinite": false,
   "width": 108,
-  "height": 28,
+  "height": 56,
   "tilewidth": 8,
   "tileheight": 8,
   "backgroundcolor": "#090c10",
   "layers": [
+    {
+      "id": 8,
+      "name": "Vertical service shaft",
+      "type": "imagelayer",
+      "x": 0,
+      "y": 0,
+      "offsetx": 396,
+      "offsety": -8,
+      "visible": true,
+      "opacity": 1,
+      "image": "../../assets/environments/story/opening_shaft.png",
+      "properties": [
+        {
+          "name": "visualRole",
+          "type": "string",
+          "value": "backdrop"
+        }
+      ]
+    },
     {
       "id": 1,
       "name": "gallery_3",
@@ -18,7 +37,7 @@
       "x": 0,
       "y": 0,
       "offsetx": 241,
-      "offsety": 0,
+      "offsety": 224,
       "visible": true,
       "opacity": 1,
       "image": "../../assets/environments/story/gallery_3.png",
@@ -37,10 +56,29 @@
       "x": 0,
       "y": 0,
       "offsetx": 138,
-      "offsety": 0,
+      "offsety": 224,
       "visible": true,
       "opacity": 1,
       "image": "../../assets/environments/story/threshold.png",
+      "properties": [
+        {
+          "name": "visualRole",
+          "type": "string",
+          "value": "backdrop"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Lower lift station",
+      "type": "imagelayer",
+      "x": 0,
+      "y": 0,
+      "offsetx": 474,
+      "offsety": 224,
+      "visible": true,
+      "opacity": 1,
+      "image": "../../assets/environments/story/gallery_3.png",
       "properties": [
         {
           "name": "visualRole",
@@ -101,7 +139,7 @@
           "name": "Stone floor",
           "type": "Ground",
           "x": 0,
-          "y": 144,
+          "y": 368,
           "width": 297,
           "height": 12,
           "properties": []
@@ -111,7 +149,7 @@
           "name": "Ledge",
           "type": "LightPlatform",
           "x": 295,
-          "y": 162,
+          "y": 386,
           "width": 30,
           "height": 5,
           "properties": []
@@ -121,7 +159,7 @@
           "name": "Stone floor",
           "type": "Ground",
           "x": 322,
-          "y": 179,
+          "y": 403,
           "width": 66,
           "height": 12,
           "properties": []
@@ -131,7 +169,7 @@
           "name": "Ledge",
           "type": "LightPlatform",
           "x": 334,
-          "y": 144,
+          "y": 368,
           "width": 82,
           "height": 5,
           "properties": []
@@ -141,7 +179,7 @@
           "name": "Pier",
           "type": "Wall",
           "x": 358,
-          "y": 10,
+          "y": 234,
           "width": 7,
           "height": 132,
           "properties": []
@@ -151,7 +189,7 @@
           "name": "Ledge",
           "type": "LightPlatform",
           "x": 389,
-          "y": 162,
+          "y": 386,
           "width": 43,
           "height": 5,
           "properties": []
@@ -161,7 +199,7 @@
           "name": "Stone floor",
           "type": "Ground",
           "x": 417,
-          "y": 144,
+          "y": 368,
           "width": 90,
           "height": 12,
           "properties": []
@@ -181,7 +219,7 @@
           "type": "BrittleLedge",
           "id": 23,
           "x": 507,
-          "y": 144,
+          "y": 368,
           "width": 11,
           "height": 5,
           "properties": []
@@ -191,7 +229,7 @@
           "type": "Ground",
           "id": 24,
           "x": 518,
-          "y": 144,
+          "y": 368,
           "width": 202,
           "height": 12,
           "properties": []
@@ -212,7 +250,7 @@
           "name": "PlayerStart",
           "type": "Spawn",
           "x": 192,
-          "y": 144,
+          "y": 368,
           "width": 0,
           "height": 0,
           "point": true,
@@ -223,7 +261,7 @@
           "name": "Loose light",
           "type": "Socket",
           "x": 192,
-          "y": 144,
+          "y": 368,
           "width": 0,
           "height": 0,
           "point": true,
@@ -245,7 +283,7 @@
           "name": "Last recess",
           "type": "Socket",
           "x": 360,
-          "y": 179,
+          "y": 403,
           "width": 0,
           "height": 0,
           "point": true,
@@ -262,7 +300,7 @@
           "name": "West shutter",
           "type": "FixedLight",
           "x": 327,
-          "y": 150,
+          "y": 374,
           "width": 0,
           "height": 0,
           "point": true,
@@ -279,7 +317,7 @@
           "name": "Under the sill",
           "type": "FixedLight",
           "x": 318,
-          "y": 174,
+          "y": 398,
           "width": 0,
           "height": 0,
           "point": true,
@@ -296,7 +334,7 @@
           "name": "East shutter",
           "type": "FixedLight",
           "x": 393,
-          "y": 150,
+          "y": 374,
           "width": 0,
           "height": 0,
           "point": true,
@@ -313,7 +351,7 @@
           "name": "Morning at the door",
           "type": "FixedLight",
           "x": 486,
-          "y": 132,
+          "y": 356,
           "width": 0,
           "height": 0,
           "point": true,
@@ -330,7 +368,7 @@
           "name": "Sibling",
           "type": "Sibling",
           "x": 347,
-          "y": 144,
+          "y": 368,
           "width": 0,
           "height": 0,
           "point": true,
@@ -373,14 +411,14 @@
           "name": "Last antechamber stone",
           "type": "DropTrap",
           "x": 253,
-          "y": 104,
+          "y": 328,
           "width": 33,
           "height": 29,
           "properties": [
             {
               "name": "floor",
               "type": "int",
-              "value": 144
+              "value": 368
             },
             {
               "name": "triggerX",
@@ -394,7 +432,7 @@
           "name": "Last upper passage teeth",
           "type": "TimedSpears",
           "x": 438,
-          "y": 127,
+          "y": 351,
           "width": 17,
           "height": 17,
           "properties": [
@@ -410,7 +448,7 @@
           "name": "Sibling's lever",
           "type": "EscapeWinch",
           "x": 505,
-          "y": 144,
+          "y": 368,
           "width": 0,
           "height": 0,
           "point": true,
@@ -444,7 +482,7 @@
           "type": "TimedSpears",
           "id": 22,
           "x": 474,
-          "y": 124,
+          "y": 348,
           "width": 16,
           "height": 20,
           "properties": [
@@ -509,7 +547,7 @@
       ]
     }
   ],
-  "nextlayerid": 7,
+  "nextlayerid": 9,
   "nextobjectid": 28,
   "properties": [
     {
