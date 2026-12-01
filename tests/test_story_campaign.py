@@ -376,6 +376,43 @@ class StoryCampaignTest(unittest.TestCase):
                     self.assertTrue(any(call.kwargs.get("alpha", 255) == 255 for call in calls))
                     self.assertTrue(all(call.args[2][0] >= edge for call in calls))
 
+    def test_linked_entry_reveals_the_sibling_and_spear_before_player_reaches_them(self):
+        previous = LanternRoom(load_map(STAGES[1]))
+        previous.x, previous.y, previous.socket = previous.exit.x + 0.5, 144, None
+        room = LanternRoom(load_map(STAGES[2]))
+        view = walk_into_room(LanternView(previous, 800, 600), room)
+        backend = Mock()
+
+        def entry_sprites():
+            backend.image.reset_mock()
+            view.draw(backend)
+            return [call.kwargs.get("alpha", 255) for call in backend.image.call_args_list
+                    if call.args[0].name in ("sibling.png", "rust_spears.png", "pressure_treadle.png")]
+
+        self.assertEqual(entry_sprites(), [])
+        room.x += 6
+        partly_revealed = entry_sprites()
+        self.assertTrue(partly_revealed)
+        self.assertTrue(all(0 < alpha < 255 for alpha in partly_revealed))
+        room.x += 6
+        revealed = entry_sprites()
+        self.assertTrue(revealed)
+        self.assertEqual(set(revealed), {255})
+        room.x -= 12
+        self.assertEqual(entry_sprites(), revealed)
+
+    def test_linked_entry_keeps_the_orb_mask_as_distant_lights_appear(self):
+        previous = LanternRoom(load_map(STAGES[3]))
+        previous.x, previous.y, previous.socket = previous.exit.x + 0.5, 144, None
+        room = LanternRoom(load_map(STAGES[4]))
+        view = walk_into_room(LanternView(previous, 800, 600), room)
+        view.camera.set_position(135, 0)
+        backend = Mock()
+        room.x += 6
+        view.draw(backend)
+        self.assertTrue(any(call.args[0].name == "lantern_darkness.png"
+                            for call in backend.image.call_args_list))
+
     def test_jump_over_a_threshold_preserves_motion(self):
         old = LanternRoom(load_map(STAGES[1]))
         new = LanternRoom(load_map(STAGES[2]))

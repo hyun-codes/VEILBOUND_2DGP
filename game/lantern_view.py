@@ -17,6 +17,7 @@ CHAIN_FRAME_TRAVEL = 1.5
 CORRIDOR_FLOOR = 48
 FLOOR_BLEND = 32
 BACKDROP_BLEND = 24
+ENTRY_REVEAL = 12
 DEATH_KICK = ((4, -1), (-3, 1), (2, -1), (-1, 0))
 TRAP_KICKS = {
     "boulder": ((0, -8), (0, 4), (-2, -2), (1, 0)),
@@ -46,15 +47,26 @@ def draw_darkness(backend, camera, x, y, radius):
 
 
 def draw_combined_darkness(backend, camera, lights):
+    x, y, radius = lights[0]
+    # A lamp across the room should not change the orb's mask as it comes into view.
+    separate = all(abs(x - lx) >= radius + lr or abs(y - ly) >= radius + lr
+                   for lx, ly, lr in lights[1:])
+    if separate:
+        lights = lights[1:]
     for fraction, alpha in ((1, 255), (0.87, 117), (0.68, 62), (0.42, 26)):
         for row in range(camera.world_height):
-            spans = sorted(span for light in lights if (span := light_span(light, row, fraction)))
+            spans = [span for light in lights if (span := light_span(light, row, fraction))]
+            if separate and row < y + radius and row + 1 > y - radius:
+                spans.append((x - radius, x + radius))
             cursor = 0
-            for left, right in spans + [(camera.world_width, camera.world_width)]:
+            for left, right in sorted(spans) + [(camera.world_width, camera.world_width)]:
                 edge = min(camera.world_width, left)
                 if edge > cursor:
                     backend.overlay(camera.screen_rect(cursor, row, edge - cursor, 1), (0, 0, 0, alpha))
                 cursor = max(cursor, right)
+    if separate:
+        backend.image(DARKNESS_MASK, (0, 0, MASK_SIZE, MASK_SIZE),
+                      camera.screen_rect(x - radius, y - radius, 2 * radius, 2 * radius))
 
 
 def draw_projector_beam(backend, camera, x, y, target_x, target_y, color):
@@ -115,6 +127,7 @@ class LanternView:
         self.room = room
         self.camera = Camera(room.data.width, room.data.height, width, height, scale=3)
         self.intro = None
+        self.entry_x = None
         if room.walk_through:
             self.camera.focus(room.x, room.y)
 
@@ -124,6 +137,12 @@ class LanternView:
                               self.camera.width, self.camera.height)
             return
         room = self.room
+        reveal = 1.0
+        if self.entry_x is not None:
+            reveal = max(0, min(1, (room.x - self.entry_x) / ENTRY_REVEAL))
+            if reveal == 1:
+                self.entry_x = None
+        entry_alpha = round(255 * reveal)
         death = room.death_elapsed
         kicks = TRAP_KICKS.get(room.death_impact, DEATH_KICK)
         kick = int(death * 32) if death is not None else len(kicks)
@@ -135,6 +154,8 @@ class LanternView:
             backend.rectangle(self.camera.screen_rect(x, y, w, h), color, filled)
 
         def sprite(path, source, x, y, width, height, flip=False, angle=0.0, *, alpha=255):
+            if not alpha:
+                return
             destination = self.camera.screen_rect(x, y, width, height)
             if alpha == 255:
                 backend.image(ASSETS / path, source, destination, flip, angle)
@@ -170,13 +191,13 @@ class LanternView:
                     sprite(material, source, x, platform.y, width, platform.height, alpha=alpha)
                 x += width
 
-        def spears(trap, height):
+        def spears(trap, height, alpha=255):
             floor_y = trap.y + trap.height
             if height:
                 rows = max(1, round(20 * height / trap.height))
                 sprite("props/rust_spears.png", (24, 0, 24, rows),
-                       trap.x, floor_y - height, trap.width, height)
-            sprite("props/rust_spears.png", (0, 0, 24, 6), trap.x - 1, floor_y, trap.width + 2, 3)
+                       trap.x, floor_y - height, trap.width, height, alpha=alpha)
+            sprite("props/rust_spears.png", (0, 0, 24, 6), trap.x - 1, floor_y, trap.width + 2, 3, alpha=alpha)
 
         def draw_chamber():
             chamber = room.chamber
@@ -308,10 +329,10 @@ class LanternView:
         if trap := room.spear_trap:
             floor_y = trap.y + trap.height
             plate_x = trap.properties["plateX"]
-            spears(trap, round(room.spear_height))
+            spears(trap, round(room.spear_height), entry_alpha)
             pressed = room.spear_plate_pressed
             sprite("props/pressure_treadle.png", (3, 13, 26, 11),
-                   plate_x - 5, floor_y - (1 if pressed else 3), 10, 4)
+                   plate_x - 5, floor_y - (1 if pressed else 3), 10, 4, alpha=entry_alpha)
             if room.sibling_hop is not None and (age := room.elapsed - room.sibling_hop) < 0.13:
                 sprite("props/dungeon_traps.png", (72, 0, 24, 16),
                        trap.x - 2, floor_y - 4 - age * 32, 12, 4)
@@ -409,7 +430,7 @@ class LanternView:
             sprite("characters/story/sibling.png", (0, 0, 8, 15),
                    round(room.sibling_x) - 4, round(room.sibling_y) - 15 - bob, 8, 15,
                    flip=room.sibling_travel < 0 or (not room.sibling_travel and room.sibling_x > room.x),
-                   angle=0.14 if room.sibling_hop is not None else 0.0)
+                   angle=0.14 if room.sibling_hop is not None else 0.0, alpha=entry_alpha)
         if winch := room.escape_winch:
             sprite("props/escape_winch.png", (0, 0, 22, 22), winch.x + 2, winch.y - 17, 15, 15,
                    angle=-0.70 if room.exit_ready else 0)
@@ -423,9 +444,9 @@ class LanternView:
                    lift_x - 12, cabin_roof, 24, 29)
         lx, ly, radius = room.light
         left, top, width, height = self.camera.view
-        visible_lights = (room.light, *(light for light in room.lights[1:] if
-                          left < light[0] + light[2] and light[0] - light[2] < left + width
-                          and top < light[1] + light[2] and light[1] - light[2] < top + height))
+        visible_lights = (room.light, *((x, y, r * reveal) for x, y, r in room.lights[1:]
+                          if reveal and left < x + r * reveal and x - r * reveal < left + width
+                          and top < y + r * reveal and y - r * reveal < top + height))
         if len(visible_lights) > 1:
             draw_combined_darkness(backend, self.camera, visible_lights)
         else:

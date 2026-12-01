@@ -47,6 +47,7 @@ def walk_into_room(view, next_room):
         next_room.jump_support = x + dx, y + dy
     next_room.socket = None
     incoming = LanternView(next_room, view.camera.width, view.camera.height)
+    incoming.entry_x = next_room.x
     scale = view.camera.scale
     incoming.camera.set_position((round(view.camera.x * scale) + dx * scale) / scale,
                                  (round(view.camera.y * scale) + dy * scale) / scale)
@@ -232,6 +233,7 @@ def run(room, frames, screenshot, next_room=None):
                     keys.add(event.key)
                     if event.key == "r":
                         room.reset()
+                        view.entry_x = None
                         if room.walk_through is True:
                             view.camera.focus(room.x, room.y)
                         keys.clear()
