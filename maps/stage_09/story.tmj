@@ -275,6 +275,11 @@
               "name": "dropX",
               "type": "int",
               "value": 565
+            },
+            {
+              "name": "lever",
+              "type": "string",
+              "value": "Reply lift lever"
             }
           ]
         },
@@ -464,12 +469,23 @@
               "value": true
             }
           ]
+        },
+        {
+          "id": 24,
+          "name": "Reply lift lever",
+          "type": "ChainLever",
+          "x": 410,
+          "y": 126,
+          "width": 0,
+          "height": 0,
+          "point": true,
+          "properties": []
         }
       ]
     }
   ],
   "nextlayerid": 7,
-  "nextobjectid": 24,
+  "nextobjectid": 25,
   "properties": [
     {
       "name": "title",

@@ -1,6 +1,6 @@
 """Lantern room sprites and the light overlay, drawn at integer scale."""
 
-from math import atan2, ceil, floor, hypot, sin, tau
+from math import atan2, ceil, floor, hypot, pi, sin, tau
 from pathlib import Path
 
 from game.camera import Camera
@@ -119,6 +119,8 @@ def chain_hint(room, target):
         return "구슬을 들고 동생 쪽으로 다가가자."
     if not room.chain_latched:
         return "돌턱이 위로 올라갈 때 가운데 발판으로 뛰자."
+    if room.chain_reply_progress < 1:
+        return None
     if not room.chain_returned:
         if target is room.chain_reply:
             return "E  동생에게 신호 보내기"
@@ -334,14 +336,33 @@ class LanternView:
             sprite("props/hoist_anchor.png", (0, 0, 32, 18), cx - 11, 6, 22, 12)
             sprite("props/escape_winch.png", (0, 0, 22, 22), chain.x - 3, chain.y - 20, 13, 13,
                    angle=-0.5 if room.chain_started is not None else 0)
+            lever = room.chain_lever
+            progress = room.chain_reply_progress
+            sprite("props/escape_winch.png", (0, 0, 22, 22), lever.x - 8, lever.y - 16, 16, 16,
+                   angle=-0.66 * min(1, progress / 0.16))
             reply = room.chain_reply
-            sprite("props/lens_receiver.png", (9 if room.chain_returned else 0, 0, 9, 11),
-                   reply.x - 4, reply.y - 14, 9, 11)
+            opening = min(1, progress / 0.26)
+            travel = max(0, min(1, (progress - 0.18) / 0.58))
+            h = round(11 * travel * travel * (3 - 2 * travel))
+            rise = round(16 * h / 11)
+            settle = round(2 * sin(pi * max(0, (progress - 0.76) / 0.24)))
+            draw_chain(reply.x, int(lever.y) + 2, int(reply.y) - rise - settle - 1)
+            if h:
+                sprite("props/lens_receiver.png", (9 if room.chain_returned else 0, 0, 9, h),
+                       reply.x - 6, reply.y - rise - settle - 1, 13, rise)
             beam_x, beam_y, _ = room.chain_beam
             sprite("props/lens_receiver.png", (9 if room.chain_returned else 0, 0, 9, 11),
                    beam_x - 4, beam_y - 14, 9, 11)
         for ground in room.ground:
             ledge(stone, ground, 16, floor_art, corridor=story and ground.y == room.start.y)
+        if chain:
+            slide = round(7 * opening)
+            for x in (reply.x - 7 - slide, reply.x + 1 + slide):
+                sprite(stone, (0, 0, 7, 4), x, reply.y - 3, 7, 4)
+            if 0.17 < progress < 0.59:
+                dust = (progress - 0.17) / 0.42
+                sprite("props/dungeon_traps.png", (72, 0, 24, 16), reply.x - 10, reply.y - 8 - 7 * dust,
+                       20, 7, alpha=round(180 * (1 - dust)))
         for p in room.platforms:
             ledge(stone if story else "tiles/lantern_ledge.png", p, 5, floor_art)
         for slab in room.brittle_ledges:
@@ -535,7 +556,7 @@ class LanternView:
             sprite(head, (0, 0, 18, 12), x - 9, y - 19, 18, 12, angle=angle)
         if chain:
             sprite("props/chain_lamp.png", (0, 0, 15, 24), cx - 7, cy - 17, 15, 24)
-            if room.chain_latched and not room.chain_returned:
+            if room.chain_reply_progress == 1 and not room.chain_returned:
                 pulse = round(140 + 80 * sin(room.elapsed * 5.5))
                 sprite("props/light_orb.png", (16, 2, 3, 3), reply.x - 1, reply.y - 11, 3, 3, alpha=pulse)
         elif room.rail:

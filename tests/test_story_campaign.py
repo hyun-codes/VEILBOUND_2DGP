@@ -22,7 +22,7 @@ ROUTES = {
         "w40 277 j302 w40 305 j278 w40 267 289 j325 w40 348 w40 365 j395 w40 413 j442 w36 458 w44 488"),
     8: ("110 j141 w40 148 j179 w40 201 j237 w40 216 w40 225 w40 e 272 j290 w50 223 e "
         "209 w55 290 j316 w40 j345 w40 j377 w40 390 j423 w40 431 j465 w75 469 w44 493 j523 w36"),
-    9: ("148 167 w120 176 j208 w40 240 w28 218 e 235 j254 w35 j279 w35 "
+    9: ("148 167 w120 176 j208 w40 224 e 240 w28 218 e 235 j254 w35 j279 w35 "
         "291 j330 w38 346 j381 w40 425"),
     10: ("37 w56 106 121 w40 139 w35 166 e 137 j118 w40 126 j146 w40 215 "
          "243 w44 279 w44 308 j337 w310 450 616"),
@@ -235,9 +235,23 @@ class StoryCampaignTest(unittest.TestCase):
         room.x, room.y = room.chain_reply.x, room.chain_reply.y
         room.step(dt, 0)
         self.assertFalse(room.chain_returned)
+        self.assertIsNone(room.interaction())
+        room.step(dt, 0, interact=True)
+        self.assertTrue(room.carrying_lantern)
+        counterweight, = room.drop_traps
+        self.assertNotIn(counterweight.name, room.drop_started)
+
+        lever = room.chain_lever
+        room.x, room.y = lever.x, lever.y
+        self.assertIs(room.interaction(), lever)
+        room.step(dt, 0, interact=True)
+        room.x, room.y = room.chain_reply.x, room.chain_reply.y
+        self.assertLess(room.chain_reply_progress, 1)
+        self.assertIsNone(room.interaction())
+        for _ in range(45):
+            room.step(dt, 0)
         self.assertIs(room.interaction(), room.chain_reply)
         self.assertNotIn(room.chain_beam, room.lights)
-        counterweight, = room.drop_traps
         self.assertNotIn(counterweight.name, room.drop_started)
         room.step(dt, 0, interact=True)
         self.assertTrue(room.chain_returned)
@@ -247,6 +261,7 @@ class StoryCampaignTest(unittest.TestCase):
         self.assertFalse(room.exit_ready)
         room.reset()
         self.assertIsNone(room.chain_started)
+        self.assertEqual(room.chain_reply_progress, 0)
         self.assertFalse(room.chain_latched or room.chain_returned)
 
     def test_stage_nine_weak_stone_falls_if_the_player_waits_on_it(self):
@@ -263,6 +278,7 @@ class StoryCampaignTest(unittest.TestCase):
         room = LanternRoom(load_map(STAGES[9]))
         room.x, room.y, room.socket = room.chain_reply.x, room.chain_reply.y, None
         room.chain_started, room.chain_latched = 0.0, True
+        room.chain_reply_raised_at = -room.CHAIN_REPLY_RAISE_TIME
         room.step(1 / 60, 0, interact=True)
         for _ in range(45):
             room.step(1 / 60, 0)
@@ -284,6 +300,13 @@ class StoryCampaignTest(unittest.TestCase):
                          incoming.camera.screen_rect(next_room.x, next_room.y, 1, 1))
         self.assertTrue(next_room.carrying_lantern)
         self.replay(next_room, ROUTES[10])
+
+    def test_stage_nine_can_return_to_the_lever_after_reaching_the_recess_first(self):
+        room = LanternRoom(load_map(STAGES[9]))
+        detour = "240 w28 218 e 235 j254 w35 j268 w35 261 j228 w35"
+        route = ROUTES[9].replace("224 e", f"{detour} 224 e", 1)
+        self.replay(room, "e " + route)
+        self.assertTrue(room.chain_returned)
 
     def test_stage_ten_sibling_waits_for_the_light_to_reach_them(self):
         room = LanternRoom(load_map(STAGES[10]))

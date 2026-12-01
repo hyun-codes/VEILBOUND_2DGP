@@ -46,6 +46,7 @@ class LanternRoom:
     SPEAR_EXTENDED_PHASE = 0.52
     ESCAPE_SIGNAL_TIME = 0.9
     ESCAPE_RIDE_TIME = 4.6
+    CHAIN_REPLY_RAISE_TIME = 0.65
     WALK_SPEED = 72.0
 
     def __init__(self, data):
@@ -299,6 +300,7 @@ class LanternRoom:
         if winch := self.chain_winch:
             self.chain_gate_start = data.object_named(winch.properties.get("gate"))
             self.chain_landing = data.object_named(winch.properties.get("landing"))
+            self.chain_lever = data.object_named(winch.properties.get("lever"))
             self.chain_reply = data.object_named(winch.properties.get("reply"))
             beam = data.object_named(self.chain_reply.properties.get("beam"))
             beam_radius = beam.properties.get("radius")
@@ -313,6 +315,8 @@ class LanternRoom:
                     or not (0 <= gate.x < gate.x + gate.width <= data.width
                             and 0 <= gate.y < gate.y + gate.height <= data.height)
                     or self.chain_landing.kind != "LightPlatform" or self.chain_reply.kind != "ChainReply"
+                    or self.chain_lever.kind != "ChainLever" or self.chain_lever.y != self.chain_landing.y
+                    or not self.chain_landing.x < self.chain_lever.x < self.chain_landing.x + self.chain_landing.width
                     or not terrain.supported(self.chain_reply.x, self.chain_reply.y, self.WIDTH)
                     or beam.kind != "ChainBeam" or not (0 <= beam.x < data.width and 0 <= beam.y < data.height)
                     or type(beam_radius) is not int or beam_radius <= 0
@@ -351,6 +355,7 @@ class LanternRoom:
         self.sibling_hop = None
         self.escape_signal_at = self.escape_elapsed = None
         self.chain_started = None
+        self.chain_reply_raised_at = None
         self.chain_latched = self.chain_returned = False
         self.elapsed = 0.0
         self.aim_indices = dict.fromkeys(self.aims, 0)
@@ -487,6 +492,12 @@ class LanternRoom:
         _, y, _ = self.rail.at(self.rail_elapsed)
         rise = round(gate.properties["rise"] * (bottom - y) / (bottom - top))
         return Solid(gate.x, gate.y - rise, gate.width, gate.height)
+
+    @property
+    def chain_reply_progress(self):
+        if self.chain_reply_raised_at is None:
+            return 0.0
+        return min(1.0, (self.elapsed - self.chain_reply_raised_at) / self.CHAIN_REPLY_RAISE_TIME)
 
     @property
     def projected_lights(self):
@@ -714,6 +725,9 @@ class LanternRoom:
     def story_door_closed(self):
         return self.walk_through and not self.exit_ready
 
+    def near_interaction(self, target):
+        return abs(self.x - target.x) <= 9 and abs(self.y - target.y) <= 2
+
     def interaction(self):
         if self.complete or self.death_elapsed is not None or self.respawn_elapsed is not None:
             return None
@@ -732,8 +746,11 @@ class LanternRoom:
         valves = tuple(v for v in self.valves if self.valve_links[v.name][0] is self.socket)
         candidates = self.cranks + self.projectors + switches + chutes + valves + tuple(
             o for o in sockets if not self.socket_locked(o))
-        if self.chain_winch and self.chain_latched and not self.chain_returned and self.carrying_lantern:
-            candidates += (self.chain_reply,)
+        if self.chain_winch and self.chain_latched:
+            if self.chain_reply_raised_at is None:
+                candidates += (self.chain_lever,)
+            elif self.chain_reply_progress == 1 and not self.chain_returned and self.carrying_lantern:
+                candidates += (self.chain_reply,)
         candidates = tuple(o for o in candidates if o.name not in
                            {plate.properties["projector"] for plate in self.plates})
         candidates += tuple(beacon for name, (beacon, _) in self.beacons.items()
@@ -743,12 +760,15 @@ class LanternRoom:
                                  (self.socket and self.socket.name == beacon.properties["socket"]))
                             and (not (beam := beacon.properties.get("beam")) or
                                  self.receiver_lit(replace(beacon, y=beacon.y - 8), projector=beam)))
-        return min((o for o in candidates if abs(self.x - o.x) <= 9 and abs(self.y - o.y) <= 2),
+        return min((o for o in candidates if self.near_interaction(o)),
                    key=lambda o: abs(self.x - o.x), default=None)
 
     def interact(self):
         target = self.interaction()
         if target is None:
+            if (self.chain_winch and self.grounded and self.chain_reply_progress < 1
+                    and self.near_interaction(self.chain_reply)):
+                return
             if self.carrying_lantern:
                 self.loose_lantern = MapObject("Lantern", "LooseLantern", self.x, self.y, 0, 0, {})
                 self.lantern_vy = 0.0
@@ -760,6 +780,8 @@ class LanternRoom:
             self.rotation_input = 0
         elif target.kind == "Beacon":
             self.lit_beacons.add(target.name)
+        elif target.kind == "ChainLever":
+            self.chain_reply_raised_at = self.elapsed
         elif target.kind == "ChainReply":
             self.chain_returned = True
             for trap in self.drop_traps:
